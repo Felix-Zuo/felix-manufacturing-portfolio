@@ -75,10 +75,11 @@ export function Entrance({ onChoose }: { onChoose: (lang: "en" | "zh") => void }
       <p>{en?"I manage wheel bearing projects and build software for the factory floor.":"我负责轮毂轴承项目，也为车间开发软件。"}</p>
     </div>
     <div className={styles.bottom}>
-      <div className={styles.chooser} role="group" aria-label={en?"Choose your language":"选择语言"}>
-        <button lang="en" type="button" {...preview("en")} onClick={() => enter("en")}>English<ArrowUpRight aria-hidden size={20}/></button>
-        <button lang="zh-CN" type="button" {...preview("zh")} onClick={() => enter("zh")}>中文<ArrowUpRight aria-hidden size={20}/></button>
-      </div>
+      {/* Before hydration, the browser can still carry the choice to the page. */}
+      <form className={styles.chooser} method="get" aria-label={en?"Choose your language":"选择语言"}>
+        <button lang="en" name="lang" value="en" type="submit" {...preview("en")} onClick={e=>{e.preventDefault();enter("en");}}>English<ArrowUpRight aria-hidden size={20}/></button>
+        <button lang="zh-CN" name="lang" value="zh" type="submit" {...preview("zh")} onClick={e=>{e.preventDefault();enter("zh");}}>中文<ArrowUpRight aria-hidden size={20}/></button>
+      </form>
     </div>
   </div>;
 }

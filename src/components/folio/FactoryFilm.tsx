@@ -293,7 +293,9 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
   }, [stop]);
 
   const next = station + heading;
-  const standby = lang && inView && !prefersStill && !reduced() && !conserveData()
+  // Prioritize the opening clip on a cold visit. Start priming the next shot
+  // after the camera reaches the shop instead of competing for bandwidth.
+  const standby = lang && (!allowArrival || inside) && inView && !prefersStill && !reduced() && !conserveData()
     ? motion ? continuation(motion) : leg(station, stations[next] ? next : station-heading)
     : null;
   useEffect(() => {
