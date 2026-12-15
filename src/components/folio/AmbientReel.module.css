@@ -1,0 +1,18 @@
+.video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--ambient-fit, contain);
+  object-position: var(--ambient-position, 50% 50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.video[data-visible="true"] { opacity: 1; }
+.video[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
+  .video { display: none; }
+}

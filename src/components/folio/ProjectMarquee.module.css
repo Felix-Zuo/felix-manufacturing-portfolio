@@ -1,0 +1,104 @@
+.rail {
+  --rail-rule: #d6cbbf;
+  --rail-surface: var(--folio-porcelain, #f8f5ef);
+  --rail-ink: var(--folio-ink, #292522);
+  --rail-accent: var(--folio-accent, #943f2c);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin-block: 0 clamp(36px, 4.6vw, 72px);
+  border-block: 1px solid var(--rail-rule);
+  background: var(--rail-surface);
+  color: var(--rail-ink);
+}
+
+.viewport {
+  container-type: inline-size;
+  overflow: clip;
+  min-width: 0;
+  margin-inline-end: 42px;
+  scrollbar-width: none;
+}
+.viewport::-webkit-scrollbar { display: none; }
+.track { display: flex; width: max-content; }
+.lane { flex: none; display: flex; margin: 0; padding: 0; list-style: none; }
+.lane + .lane { display: none; }
+.item { width: max(204px, 18cqw); }
+.card {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 126px;
+  padding: 17px clamp(18px, 2vw, 30px);
+  border: 0;
+  border-inline-end: 1px solid var(--rail-rule);
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+}
+button.card { cursor: pointer; }
+button.card:focus-visible { outline: 2px solid var(--rail-accent); outline-offset: -3px; }
+.mark { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; height: 32px; margin-block-end: 10px; }
+.name { font-weight: 570; font-size: clamp(16px,1.4vw,20px); letter-spacing: -.035em; }
+.project { font-size: 14px; font-weight: 590; line-height: 1.4; }
+.part { color: var(--folio-muted, #665e57); font-size: 12px; line-height: 1.5; }
+.arrow { position: absolute; top: 17px; right: 13px; color: var(--rail-accent); opacity: 0; }
+.control {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-inline-start: 1px solid var(--rail-rule);
+  background: var(--rail-surface);
+  color: var(--rail-ink);
+  cursor: pointer;
+}
+.control svg { box-sizing: content-box; padding: 5px; border: 1px solid #b8a99a; border-radius: 50%; }
+.control:focus-visible { outline: 2px solid var(--rail-accent); outline-offset: -3px; }
+.sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track { animation: travel 52s linear infinite; animation-play-state: paused; }
+  .rail[data-running="true"] .track { animation-play-state: running; }
+  .lane + .lane { display: flex; }
+  .arrow { translate: -2px 2px; transition: opacity 180ms, translate 180ms; }
+  .rail[data-browsing] .viewport { overflow-x: auto; overscroll-behavior-inline: contain; }
+  .rail[data-browsing] .track { animation-play-state: paused; transform: none !important; }
+  .rail[data-browsing] .lane + .lane { display: none; }
+}
+@keyframes travel { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+@media (hover: hover) {
+  .rail[data-running="true"] .viewport:hover .track { animation-play-state: paused; }
+  button.card:hover, .control:hover { background: #eee7dc; }
+  button.card:hover .arrow, button.card:focus-visible .arrow { opacity: 1; translate: 0; }
+}
+@media (max-width: 600px) {
+  .item { width: 185px; }
+  .card { min-height: 113px; padding-inline: 17px; }
+  .mark { margin-bottom: 8px; }
+  .project { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .viewport { overflow: visible; margin-inline-end: 0; }
+  .track { display: block; width: 100%; }
+  .lane { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); }
+  .item { width: auto; min-width: 0; border-bottom: 1px solid var(--rail-rule); }
+  .item:last-child .card { border-inline-end: 0; }
+  .control { display: none; }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) {
+  .lane { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { min-height: 105px; padding-inline: 12px; }
+}

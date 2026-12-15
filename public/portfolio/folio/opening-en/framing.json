@@ -1,0 +1,4 @@
+{
+  "desktop": { "width": 1600, "height": 900, "sheet": [880, 130, 430] },
+  "portrait": { "width": 720, "height": 1280, "sheet": [108, 155, 504] }
+}

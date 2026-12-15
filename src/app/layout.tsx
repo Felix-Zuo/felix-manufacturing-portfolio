@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteNav } from "@/components/SiteNav";
+import { PortfolioProvider } from "@/components/portfolio/PortfolioProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,15 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Felix Zuo | Manufacturing Project Coordination",
-  description:
-    "Manufacturing project coordination and digital process improvement portfolio with sanitized public case studies and tool evidence.",
-  openGraph: {
-    title: "Felix Zuo | Manufacturing Project Coordination",
-    description:
-      "Evidence-backed manufacturing project improvement portfolio focused on trial production, production notices, and operations visibility.",
-    type: "website",
-  },
+  metadataBase: new URL("https://felix-manufacturing-portfolio.vercel.app"),
+  title: "Felix Z — Manufacturing Operations & Independent Work",
 };
 
 export default function RootLayout({
@@ -36,11 +28,13 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
     >
+      <head><link rel="license" href="/credits.txt" /></head>
       <body className="min-h-full">
-        <SiteNav />
-        {children}
-        <SiteFooter />
+        <PortfolioProvider>
+            {children}
+          </PortfolioProvider>
       </body>
     </html>
   );

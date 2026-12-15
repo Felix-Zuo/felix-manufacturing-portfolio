@@ -1,0 +1,62 @@
+FACTORY FILM / PERSONAL PORTFOLIO
+
+75 fps edition. The Blender scene was sampled at 120 fps. Four moves are retimed offline with both endpoints fixed. Desktop and lightweight versions use the same 75 fps timeline.
+
+Felix Z presents an illustrative wheel-hub bearing plant. The camera, plant layout, daylight rig, material treatment, overhead transfer system, dispatch bay, inspection bench, transfer carts, paper prop, work surfaces and project screen compositions were staged for this film. The building is a reconstruction, and the screen graphics use English sample content. The author's software and manufacturing-operations experience are distinct from the third-party mechanical CAD below.
+
+Machining stations
+Haas Automation, Mini Mill 2024 layout CAD. The foreground and background meshes are different tessellations of the same existing model with authored finishes.
+https://www.haascnc.com/machines/vertical-mills/mini-mills/models/minimill.html
+
+Flanged wheel-hub unit
+"5TH Generation Camaro Rear Wheel HUB and Bearing" by MDG Motorsports, GrabCAD. The source name refers to the vehicle generation. The assembly depicts an integrated flanged hub bearing.
+https://grabcad.com/library/5th-generation-camaro-rear-wheel-hub-and-bearing-1
+
+Building services and lighting probe
+Selected conduit and support assemblies from the NVIDIA USD Explorer Factory sample. The steel portals, glazing, roof trusses, partitions, neighbouring buildings and transfer gantries in this sequence were constructed for the film. An existing reflection probe from the sample bay contributes reflected light.
+https://docs.omniverse.nvidia.com/usd/latest/usd_content_samples/downloadable_packs.html
+
+Office workstations
+"Complete Office Workplace Setup" by Demycs, BlenderKit. The original screen surfaces receive new English interface compositions.
+https://www.blenderkit.com/asset-gallery-detail/fefe2a0f-3763-4019-95bb-40e6d2ec1bca/
+
+Mobile carrier
+MiR100 geometry from the DFKI-NI community mir_robot package, BSD 3-Clause. An existing carrier conversion was used in the logistics lane.
+https://github.com/DFKI-NI/mir_robot
+See the license below.
+
+Surfaces
+Blue Metal Plate by Poly Haven, CC0, used on the inspection table. The floor uses ambientCG Concrete034, CC0, from the local concrete set.
+https://polyhaven.com/a/blue_metal_plate
+https://ambientcg.com/view?id=Concrete034
+
+
+Instrument Serif: /portfolio/folio/fonts/OFL.txt
+
+Copyright (c) 2018, DFKI GmbH
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+    * Neither the name of mir_robot nor the names of its contributors
+      may be used to endorse or promote products derived from this software
+      without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

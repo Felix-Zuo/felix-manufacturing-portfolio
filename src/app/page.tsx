@@ -1,5 +1,1 @@
-import { RenderedJourney } from "@/components/RenderedJourney";
-
-export default function Home() {
-  return <RenderedJourney />;
-}
+export { default, generateMetadata } from "./cinematic-lab/folio/page";

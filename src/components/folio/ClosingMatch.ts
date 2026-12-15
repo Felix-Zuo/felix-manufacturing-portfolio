@@ -1,0 +1,170 @@
+// Reversible match cuts. All positions are measured once, after both pages
+// have been registered to the same viewport by the reading controller.
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ramp = (t: number, a: number, b: number) => {
+  const p = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return p * p * (3 - 2 * p);
+};
+const shift = (x: number, y: number) => `translate3d(${x}px,${y}px,0)`;
+const file = '[data-motion-stage="handover-notes"]';
+const frame = '[data-motion-stage="lighting-study"]';
+const art = '[data-offhours] > :first-child';
+const media = `${art} [data-inline-film] > :first-child, ${art} [data-playing] > button`;
+type Cut = {draw(t: number): void; dispose(): void};
+
+export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, height: number): Cut | null {
+  const width = from.clientWidth;
+  if (width < 920 || height < 480) return null;
+  const pair = from.id + "/" + to.id;
+  const anchors: Record<string, [string, string]> = {
+    "experience/judgment": ['[data-motion-stage="career-timeline"] > :first-child > div[aria-hidden]', file],
+    "judgment/study": [file, frame],
+    "study/offhours": [frame, art],
+    "offhours/contact": [art, ":scope > div:first-child"],
+  };
+  if (!anchors[pair]) return null;
+  const [previous, next] = anchors[pair];
+  const one = from.querySelector<HTMLElement>(previous);
+  const two = to.querySelector<HTMLElement>(next);
+  if (!one || !two) return null;
+  function bounds(el: HTMLElement) {
+    const r = el.getBoundingClientRect();
+    return {x: r.left + r.width / 2, y: r.top - top + r.height / 2, w: r.width, h: r.height};
+  }
+  // Move the contact sheet, record and film together, around the centre of
+  // the media itself. Controls below the art are outside the optical area.
+  const a = bounds(from.querySelector<HTMLElement>(media) ?? one);
+  const b = bounds(to.querySelector<HTMLElement>(media) ?? two);
+  const originA = a.y + top - one.getBoundingClientRect().top;
+  const originB = b.y + top - two.getBoundingClientRect().top;
+  if (Math.min(a.w, b.w) < 200 || Math.min(a.h, b.h) < 100) return null;
+  const cx = width / 2, cy = height / 2;
+  const restore: Array<() => void> = [];
+  // Restore only the properties we own. The ambient and chapter controllers
+  // may legitimately change their own inline custom properties mid-flight.
+  function hold(el: HTMLElement) {
+    const {transform, opacity, translate, transformOrigin} = el.style;
+    restore.push(() => Object.assign(el.style, {transform, opacity, translate, transformOrigin}));
+  }
+  hold(one);
+  hold(two);
+  one.style.transformOrigin = `50% ${originA}px`;
+  two.style.transformOrigin = `50% ${originB}px`;
+  function extras(root: HTMLElement, selector: string) {
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>(selector));
+    nodes.forEach(hold);
+    return (p: number, x: number, y: number) => {
+      nodes.forEach((node, i) => {
+        const d = i / Math.max(1, nodes.length - 1) * .2;
+        const k = ramp(p, d, 1);
+        node.style.opacity = String(1 - k);
+        node.style.translate = `${k * x}px ${k * y}px`;
+      });
+    };
+  }
+  const cut = (draw: Cut["draw"]): Cut => ({draw, dispose() {restore.forEach(fn => fn());}});
+  const notes = ":scope > div > :first-child, article > :first-child";
+  const gallery = ':scope > :first-child, figure > figcaption, figure > :last-child, [data-motion-stage="lighting-study"] > div:has(+ input)';
+  const interests = "[data-offhours] > :last-child, [data-inline-film] > :last-child, [data-playing] > :not(button)";
+
+  if (pair === "experience/judgment") {
+    // Lift the print from the timeline and turn it over, matching its back
+    // to the paperwork. Both faces use the same centre and apparent height.
+    const leave = extras(from, "h2, h2 + p, [data-career]");
+    const enter = extras(to, notes);
+    const h = Math.min(height * .68, width * .43);
+    return cut(t => {
+      const s = 1 - ramp(t, 0, .515), d = ramp(t, .475, 1);
+      const x = mix(a.x, b.x, t), y = cy * .95 + (a.y - cy * .95) * s + (b.y - cy * .95) * d;
+      const swing = Math.sin(Math.PI * t);
+      const yaw = 180 * ramp(t, .1, .9);
+      const pose = (r: typeof a, turn: number, size: number) =>
+        `${shift(x - r.x, y - r.y)} perspective(2200px) rotateZ(${-8*swing}deg) rotateY(${turn}deg) scale(${size})`;
+      one.style.transform = pose(a, -yaw, mix(h / a.h, 1, s));
+      two.style.transform = pose(b, 180 - yaw, mix(h / b.h, 1, d));
+      to.style.opacity = String(ramp(t, .465, .535));
+      leave(ramp(t, 0, .45), 55, -76);
+      enter(1 - ramp(t, .53, 1), -65, 35);
+    });
+  }
+  if (pair === "judgment/study") {
+    // Pull the folder towards the lens, then lift it off the contact print.
+    // The front page stays opaque while its surroundings dissolve. Its four
+    // transformed corners define the opening in the incoming view.
+    const leave = extras(from, notes);
+    const enter = extras(to, gallery);
+    const sheet = one.querySelector("figure") ?? one;
+    const paper = bounds(sheet);
+    // When a second wheel gesture interrupts the folder opening, the page
+    // can still be tilted. Track the four real corners, not its bounding box.
+    const local = getComputedStyle(sheet).transform;
+    const matrix = new DOMMatrixReadOnly(local === "none" ? undefined : local);
+    const halfW = sheet.offsetWidth / 2 - 1, halfH = sheet.offsetHeight / 2 - 1;
+    return cut(t => {
+      const drift = ramp(t, 0, .64), lift = ramp(t, .36, .97);
+      const dx = (cx - a.x) * drift + width * .37 * lift;
+      const dy = (cy - a.y) * drift - height * 1.36 * lift;
+      const scale = 1 + drift * .43, angle = -.15 * drift + .36 * lift;
+      const c = Math.cos(angle)*scale, s = Math.sin(angle)*scale;
+      const corner = (i: number, j: number) => {
+        const x = paper.x - a.x + i * halfW * matrix.a + j * halfH * matrix.c;
+        const y = paper.y - a.y + i * halfW * matrix.b + j * halfH * matrix.d;
+        return `${a.x + dx + c*x - s*y}px ${a.y + dy + s*x + c*y}px`;
+      };
+      one.style.transform = `${shift(dx,dy)} rotate(${angle}rad) scale(${scale})`;
+      to.style.clipPath = lift === 1 ? "none" :
+        `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${corner(-1,-1)},${corner(-1,1)},${corner(1,1)},${corner(1,-1)},${corner(-1,-1)})`;
+      to.style.opacity = String(ramp(t, .12, .46));
+      const reveal = 1 - ramp(t, .35, 1);
+      two.style.transform = `${shift((cx - b.x)*reveal, (cy - b.y)*reveal)} scale(${1 + .23*reveal})`;
+      leave(ramp(t, 0, .33), -80, 0);
+      enter(1 - ramp(t, .60, 1), 0, 44);
+    });
+  }
+  if (pair === "study/offhours") {
+    // Align the two physical 16:9 surfaces and advance them by one frame.
+    const leave = extras(from, gallery);
+    const enter = extras(to, interests);
+    const w = width;
+    return cut(t => {
+      const push = ramp(t, 0, .36), settle = ramp(t, .64, 1);
+      const advance = ramp(t, .27, .73);
+      const ax = mix(a.x, cx, push) - advance * (w + 16);
+      const bx = mix(cx, b.x, settle) + (1 - advance) * (w + 16);
+      one.style.transform = `${shift(ax - a.x, (cy - a.y)*push)} scale(${mix(1, w / a.w, push)})`;
+      two.style.transform = `${shift(bx - b.x, (cy - b.y)*(1-settle))} scale(${mix(w / b.w, 1, settle)})`;
+      const edge = mix(width, 0, advance);
+      const seam = Math.max(0, Math.min(width, bx - w / 2 - 8));
+      const mask = Math.min(1, push, 1 - settle);
+      to.style.clipPath = `inset(0 0 0 ${mix(edge, seam, mask)}px)`;
+      leave(ramp(t, 0, .27), -64, -38);
+      enter(1 - ramp(t, .73, 1), 76, 22);
+    });
+  }
+  // Take the optical centre of the sleeve into the bore of the final hub.
+  const leave = extras(from, interests);
+  const enter = extras(to, ":scope > :nth-child(2), :scope > :last-child");
+  const vinyl = one.querySelector<HTMLElement>('[data-playing] > button > span:first-child');
+  const focal = vinyl ? bounds(vinyl) : a;
+  one.style.transformOrigin = `${a.w / 2 + focal.x - a.x}px ${originA + focal.y - a.y}px`;
+  // Carry the unshaded steel teeth through the opening. The footer's own
+  // exposure takes over as the camera passes through the bore.
+  const rim = document.createElement("div");
+  rim.setAttribute("aria-hidden","true");
+  rim.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:-1;background:center/cover url("/portfolio/folio/entry-75/spline.webp")';
+  to.insertBefore(rim, two.nextSibling);
+  restore.push(() => rim.remove());
+  return cut(t => {
+    const align = ramp(t, 0, .76);
+    const x = mix(focal.x, cx, align), y = mix(focal.y, cy, align);
+    const open = ramp(t, .12, .93);
+    const radius = Math.hypot(cx,cy) * 1.01 * open;
+    one.style.transform = `${shift(x - focal.x, y - focal.y)} scale(${1 + .74 * align}) rotate(${-5 * align}deg)`;
+    two.style.transform = `${shift(x - b.x, y - b.y)} scale(${1 + .26*(1-t)}) rotate(${(1-t)*-16}deg)`;
+    rim.style.transform = `${shift(x - b.x, y - b.y)} scale(${Math.min(1, radius / (.49*b.h))}) rotate(${(1-open)*-40}deg)`;
+    rim.style.opacity = String(1 - ramp(t, .45, .76));
+    to.style.clipPath = `circle(${radius}px at ${x}px ${y}px)`;
+    leave(ramp(t, 0, .56), 58, -10);
+    enter(1 - ramp(t, .46, 1), 0, 65);
+  });
+}

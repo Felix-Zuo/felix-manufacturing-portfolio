@@ -1,0 +1,4 @@
+.grabbing, .grabbing * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}

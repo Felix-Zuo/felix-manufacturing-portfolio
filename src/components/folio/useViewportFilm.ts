@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { conserveData, movieURL, playbackSource, readClip } from "./clipBuffer";
+
+export const chapterBase = "/portfolio/folio/chapters-75/";
+type Mode = "waiting" | "loading" | "playing" | "paused" | "ended" | "static" | "error";
+
+export function useViewportFilm(clip: string, base = chapterBase, compact = false) {
+  const stage = useRef<HTMLDivElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const toggle = useRef<() => void>(() => {});
+  const [mode, setMode] = useState<Mode>("waiting");
+  const [showVideo, setShowVideo] = useState(false);
+
+  useEffect(() => {
+    const video = player.current;
+    const host = stage.current;
+    if (!video || !host) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const data = matchMedia("(prefers-reduced-data: reduce)");
+    const network = (navigator as Navigator & {connection?: EventTarget}).connection;
+    let visible = false, nearby = false, userPaused = false, finished = false, failed = false, disposed = false;
+    let objectURL = "";
+    let transfer: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const permitted = () => !motion.matches && !data.matches && !conserveData();
+    const mayPlay = () => visible && !document.hidden && permitted() && !userPaused && !finished && !failed && !disposed;
+    const clearTransfer = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      transfer?.abort();
+      transfer = undefined;
+    };
+    const detach = () => {
+      video.pause();
+      if (objectURL) {
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(objectURL);
+        objectURL = "";
+      }
+    };
+    const error = () => {
+      if (disposed) return;
+      failed = true;
+      clearTransfer();
+      detach();
+      setMode("error");
+      setShowVideo(false);
+    };
+    const play = () => {
+      if (!mayPlay()) return;
+      void video.play().catch(reason => {
+        if (!mayPlay() || reason?.name === "AbortError") return;
+        if (reason?.name === "NotAllowedError") { userPaused = true; setMode("paused"); }
+        else error();
+      });
+    };
+    const load = async () => {
+      const controller = new AbortController();
+      transfer = controller;
+      setMode("loading");
+      try {
+        const small = compact && host.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 960;
+        const candidate = small ? base + "mobile/" + clip + ".mp4" : movieURL(base, clip);
+        const chosen = await playbackSource(candidate);
+        if (controller.signal.aborted || disposed) return;
+        const blob = await readClip(chosen, controller.signal);
+        if (controller.signal.aborted || disposed) return;
+        objectURL = URL.createObjectURL(blob);
+        video.preload = "auto";
+        video.src = objectURL;
+        play();
+      } catch { if (!controller.signal.aborted && !disposed) error(); }
+      finally { if (transfer === controller) transfer = undefined; }
+    };
+    const sync = () => {
+      if (!permitted()) {
+        clearTransfer(); detach(); finished = false; userPaused = false; failed = false;
+        setMode("static"); setShowVideo(false);
+        return;
+      }
+      if ((!visible && !nearby) || document.hidden) {
+        if (transfer) setMode("waiting");
+        clearTransfer(); video.pause();
+        return;
+      }
+      if (!visible) video.pause();
+      if (failed || finished || userPaused || disposed) return;
+      if (objectURL) {
+        if (visible && video.paused) play();
+      } else if (!transfer && visible) {
+        // A direct jump should not wait for the background preload delay.
+        clearTimeout(timer);timer=undefined;
+        void load();
+      } else if (!timer && !transfer) {
+        // Give fast native scrollbar drags a chance to skip distant clips.
+        timer = setTimeout(() => {
+          timer = undefined;
+          if (nearby && permitted() && !disposed && !document.hidden) void load();
+        }, 120);
+      }
+    };
+    const playing = () => { setMode("playing"); setShowVideo(true); };
+    const paused = () => {
+      if (objectURL && permitted() && !finished && !failed && !disposed) setMode("paused");
+    };
+    const ended = () => { finished = true; setMode("ended"); };
+    toggle.current = () => {
+      if (!permitted() || disposed) return;
+      if (objectURL && !video.paused) {
+        userPaused = true;
+        video.pause();
+      } else {
+        // Playing a naturally ended video restarts its timeline. No scroll event
+        // writes currentTime, including scrollbar drags or mid-route re-entry.
+        userPaused = false; finished = false; failed = false;
+        sync();
+      }
+    };
+    const watch = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .12;
+      sync();
+    }, {threshold: [0, .12]}) : undefined;
+    watch?.observe(host);
+    const ahead = watch && new IntersectionObserver(([entry]) => {
+      nearby = entry.isIntersecting;
+      sync();
+    }, {rootMargin:"900px 0px"});
+    ahead?.observe(host);
+    if (!watch || !permitted()) setMode("static");
+    video.addEventListener("playing", playing);
+    video.addEventListener("pause", paused);
+    video.addEventListener("ended", ended);
+    video.addEventListener("error", error);
+    document.addEventListener("visibilitychange", sync);
+    motion.addEventListener("change", sync);
+    data.addEventListener("change", sync);
+    network?.addEventListener("change", sync);
+    return () => {
+      disposed = true;
+      toggle.current = () => {};
+      watch?.disconnect(); ahead?.disconnect(); clearTransfer();
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener("change", sync);
+      data.removeEventListener("change", sync);
+      network?.removeEventListener("change", sync);
+      video.removeEventListener("playing", playing);
+      video.removeEventListener("pause", paused);
+      video.removeEventListener("ended", ended);
+      video.removeEventListener("error", error);
+      detach();
+    };
+  }, [base, clip, compact]);
+
+  return { stage, player, toggle, mode, showVideo };
+}

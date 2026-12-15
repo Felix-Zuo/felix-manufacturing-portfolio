@@ -1,0 +1,26 @@
+.figure {
+  --split:0;--pad:clamp(17px,2.1vw,36px);--orange:#ff8b54;
+  overflow:hidden;position:relative;isolation:isolate;margin:0;user-select:none;color:#fcf7ed;
+  background:radial-gradient(ellipse at 22% 52%,#63301655,transparent 62%),radial-gradient(ellipse at 82% 39%,#383c45,transparent 68%),#12110f;
+  border-radius:4px;
+}
+.figure figcaption,.dial { display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline:var(--pad);position:relative; }
+.figure figcaption {padding-top:var(--pad);font-size:clamp(14px,1.18vw,19px);font-weight:500;letter-spacing:-.02em;}
+.figure figcaption span {color:#cec6b8;font-size:12px;letter-spacing:0;}
+.view {position:relative;isolation:isolate;}
+.view::before {content:"";position:absolute;left:5%;width:90%;height:1px;background:repeating-linear-gradient(90deg,#f69565 0 7px,transparent 7px 12px);top:49.7%;transform:rotate(6deg) scaleX(var(--split));opacity:calc(var(--split)*.53);z-index:-1;}
+.view::after {content:"";position:absolute;bottom:0;left:10%;width:80%;height:11%;background:radial-gradient(ellipse,#040301b8,transparent 70%);z-index:-1;transform:scaleX(calc(.55 + var(--split)*.6));}
+.view canvas {width:100%;height:auto;max-height:54svh;object-fit:contain;display:block;touch-action:pan-y;cursor:ew-resize;}
+.figure:not([data-frame]) canvas {background:url("/portfolio/folio/hub-motion/hub-000.webp") no-repeat center / contain;}
+.dial {padding-bottom:calc(var(--pad) - 9px);gap:clamp(13px,1.5vw,25px);}
+.dial button {background:none;border:0;cursor:pointer;color:inherit;min-height:44px;font-size:14px;padding:0;transition:color .2s,transform .3s;}
+.dial button:hover,.dial button:focus-visible {color:var(--orange);}
+.dial button:active {transform:scale(.95);}
+.dial input {
+  min-width:0;width:100%;flex:1;cursor:ew-resize;accent-color:var(--orange);appearance:none;height:44px;margin:0;
+  background:linear-gradient(90deg,var(--orange) calc(var(--split)*100%),#ffffff60 0) center/100% 1px no-repeat,
+    repeating-linear-gradient(90deg,#e9d4c143 0 1px,transparent 1px 4%) center /100% 9px no-repeat;
+}
+.dial input::-webkit-slider-thumb {appearance:none;width:15px;height:15px;background:var(--orange);border-radius:50%;box-shadow:0 0 0 5px #ff8b5425;}
+.dial input::-moz-range-thumb {width:15px;height:15px;background:var(--orange);border-radius:50%;border:0;}
+@media (max-width:380px){.figure figcaption span {font-size:10px;}.dial button {font-size:12px;}}
