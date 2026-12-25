@@ -114,7 +114,6 @@ export const shots: Shot[] = [
 
 const film = "/portfolio/folio/factory-film-75/";
 const editorial = "/portfolio/folio/chapters-75/";
-const still = "/portfolio/folio/factory-film/";
 export const featuredFiles = ["intro-0", "move-0", "work-1", "erp-1", "shipping-1", "practice-1", "experience-2", "contact-0"];
 export const featured = featuredFiles.map(file => shots.findIndex(shot => shot.file === file));
 export type Track = "selected" | "chapter";
@@ -139,10 +138,10 @@ export function indexFromLocation() {
 export function assetFor(index: number, from = -1) {
   const shot = shots[index];
   if (from > index && from <= 4 && from === index + 1) {
-    return {base:film, file:"back-" + index, start:still+"stop-"+from+".webp", end:still+"stop-"+index+".webp"};
+    return {base:film, file:"back-" + index, start:film+"stop-"+from+".webp", end:film+"stop-"+index+".webp"};
   }
   if (shot.station && index > 0) {
-    return {base:film, file:shot.file, start:still+"stop-"+(index-1)+".webp", end:still+"stop-"+index+".webp"};
+    return {base:film, file:shot.file, start:film+"stop-"+(index-1)+".webp", end:film+"stop-"+index+".webp"};
   }
   return {base:editorial, file:shot.file, start:editorial+shot.file+"-start.webp", end:editorial+shot.file+"-end.webp"};
 }

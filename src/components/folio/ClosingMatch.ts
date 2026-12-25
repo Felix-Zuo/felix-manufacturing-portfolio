@@ -88,33 +88,29 @@ export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, he
     });
   }
   if (pair === "judgment/study") {
-    // Pull the folder towards the lens, then lift it off the contact print.
-    // The front page stays opaque while its surroundings dissolve. Its four
-    // transformed corners define the opening in the incoming view.
+    // Keep the real document in front of the incoming photograph. Fading
+    // just its backing avoids cutting a moving polygon out of a full screen.
     const leave = extras(from, notes);
     const enter = extras(to, gallery);
-    const sheet = one.querySelector("figure") ?? one;
-    const paper = bounds(sheet);
-    // When a second wheel gesture interrupts the folder opening, the page
-    // can still be tilted. Track the four real corners, not its bounding box.
-    const local = getComputedStyle(sheet).transform;
-    const matrix = new DOMMatrixReadOnly(local === "none" ? undefined : local);
-    const halfW = sheet.offsetWidth / 2 - 1, halfH = sheet.offsetHeight / 2 - 1;
+    const paper = document.createElement("span");
+    const before = from.style.backgroundColor;
+    paper.setAttribute("aria-hidden","true");
+    paper.style.cssText = "position:absolute;inset:-1px 0 0;z-index:-1;will-change:opacity;pointer-events:none";
+    paper.style.backgroundColor = getComputedStyle(from).backgroundColor;
+    from.style.backgroundColor = "transparent";
+    from.style.zIndex = "4";
+    from.append(paper);
+    restore.push(() => {
+      paper.remove();
+      from.style.backgroundColor = before;
+    });
     return cut(t => {
       const drift = ramp(t, 0, .64), lift = ramp(t, .36, .97);
       const dx = (cx - a.x) * drift + width * .37 * lift;
       const dy = (cy - a.y) * drift - height * 1.36 * lift;
       const scale = 1 + drift * .43, angle = -.15 * drift + .36 * lift;
-      const c = Math.cos(angle)*scale, s = Math.sin(angle)*scale;
-      const corner = (i: number, j: number) => {
-        const x = paper.x - a.x + i * halfW * matrix.a + j * halfH * matrix.c;
-        const y = paper.y - a.y + i * halfW * matrix.b + j * halfH * matrix.d;
-        return `${a.x + dx + c*x - s*y}px ${a.y + dy + s*x + c*y}px`;
-      };
       one.style.transform = `${shift(dx,dy)} rotate(${angle}rad) scale(${scale})`;
-      to.style.clipPath = lift === 1 ? "none" :
-        `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${corner(-1,-1)},${corner(-1,1)},${corner(1,1)},${corner(1,-1)},${corner(-1,-1)})`;
-      to.style.opacity = String(ramp(t, .12, .46));
+      paper.style.opacity = String(1 - ramp(t, .12, .46));
       const reveal = 1 - ramp(t, .35, 1);
       two.style.transform = `${shift((cx - b.x)*reveal, (cy - b.y)*reveal)} scale(${1 + .23*reveal})`;
       leave(ramp(t, 0, .33), -80, 0);

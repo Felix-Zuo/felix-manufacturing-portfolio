@@ -26,7 +26,9 @@
   }
   .frame[data-sweep=true] .finished { transition:clip-path 620ms cubic-bezier(.45,.05,.15,1); }
   .frame[data-sweep=true] .divider::before,.frame[data-sweep=true] .divider span { transition:left 620ms cubic-bezier(.45,.05,.15,1); }
-  .frame [data-entering=true] { animation:gate .5s cubic-bezier(.23,.83,.22,1) backwards; }
+  .frame [data-entering=true] { animation:gate .46s cubic-bezier(.23,.83,.22,1) backwards; }
+  .frame[data-reverse=true] [data-entering=true] { animation-name:rewind; }
+  @keyframes rewind {from {clip-path:inset(0 0 0 100%);transform:scale(1.025);}to {clip-path:inset(0);transform:scale(1);}}
   @keyframes gate {from {clip-path:inset(0 100% 0 0);transform:scale(1.035);}to {clip-path:inset(0);transform:scale(1);}}
   .strip button img {transition:opacity .26s ease,transform .45s ease;}
   .strip button:hover img {opacity:1;transform:scale(1.05);}
@@ -42,9 +44,23 @@
 .switches button { border:1px solid #887d6e; border-radius:2px; padding:9px 13px; background:transparent; color:inherit; font:inherit; font-size:13px; }
 .switches button[aria-pressed=true],.switches button:hover { background:var(--folio-accent); border-color:var(--folio-accent);color:#201f1b; }
 .captionBar > span { display:block; margin-top:12px; font-size:13px; color:var(--folio-muted); line-height:1.6; }
-.strip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(4px,.8vw,16px); }
-.strip button { position:relative; background:#11100f; padding:0; border:0; aspect-ratio:2.16; overflow:clip; }
-.strip img { display:block; width:100%; height:100%; opacity:.58;object-fit:cover; }
+.open {position:absolute; inset:0; display:grid; align-items:end; justify-items:end; padding:16px; z-index:2; cursor:zoom-in;}
+.open svg {box-sizing:content-box;padding:10px;border-radius:50%;background:#fff8ef;color:#251d18;}
+.open:focus-visible{outline:3px solid #ff9365;outline-offset:-4px}
+.action {display:inline-flex; align-items:center; gap:10px; color:#ffab83; font-size:clamp(15px,1.22vw,20px); padding-block:6px; border-bottom:1px solid;}
+.action:hover {color:#fff8ef;}
+@media (prefers-reduced-motion:no-preference) {
+  .open svg,.action svg {transition:transform .32s cubic-bezier(.25,.8,.21,1);}
+  .open:is(:hover,:focus-visible) svg,.action:is(:hover,:focus-visible) svg {transform:translate3d(3px,-3px,0) scale(1.08);}
+  .strip button[data-pending=true]::after {
+    content:""; position:absolute; inset:auto 0 0; height:3px; transform-origin:left;
+    background:#ff9365; animation:load 1.15s ease-in-out infinite;
+  }
+  @keyframes load {from {transform:translate3d(-35%,0,0) scaleX(.35)} to {transform:translate3d(100%,0,0) scaleX(.35)}}
+}
+.strip {touch-action:pan-y pinch-zoom;user-select:none; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(4px,.8vw,16px); }
+.strip button {touch-action:pan-y pinch-zoom; position:relative; background:#11100f; padding:0; border:0; aspect-ratio:2.16; overflow:clip; }
+.strip img {pointer-events:none; display:block; width:100%; height:100%; opacity:.58;object-fit:cover; }
 .strip button[aria-pressed=true] { outline:2px solid #ff9365; outline-offset:2px; }
 .strip button[aria-pressed=true] img {opacity:1;}
 .strip button:focus-visible,.switches button:focus-visible { outline:2px solid white; outline-offset:3px; }

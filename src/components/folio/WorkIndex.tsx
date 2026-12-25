@@ -202,8 +202,8 @@ export function WorkIndex({ english, selected, onSelect, onOpenNotice, profile }
             <p data-reveal="text">{english ? "I’m interested in overseas manufacturing roles that bring together project delivery, supply planning and team leadership." : "接下来，我希望继续在海外制造现场带团队，承担项目交付、供应计划与流程改善。"}</p>
             <div className={styles.chronicle} aria-hidden="true">
               <div className={styles.filmStock}><i/><i/><i/></div>
-              <div className={styles.planning}><Image fill unoptimized src="/portfolio/folio/factory-film/stop-2.webp" alt="" sizes="35vw"/></div>
-              <div className={styles.floor}><Image fill unoptimized src="/portfolio/folio/factory-film/stop-0.webp" alt="" sizes="35vw"/></div>
+              <div className={styles.planning}><Image fill unoptimized src="/portfolio/folio/factory-film-75/stop-2.webp" alt="" sizes="35vw"/></div>
+              <div className={styles.floor}><Image fill unoptimized src="/portfolio/folio/factory-film-75/stop-0.webp" alt="" sizes="35vw"/></div>
             </div>
           </div>
           <ol className={styles.milestones}>

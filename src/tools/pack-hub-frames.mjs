@@ -6,6 +6,15 @@ import sharp from "sharp";
 sharp.concurrency(1);
 const dir = join(process.cwd(), "public", "portfolio", "folio");
 
+// Use the same light and camera position as the tour. Jumping straight to
+// the contact sheet should never require decoding five 1080p photos.
+const film = join(dir, "factory-film-75");
+for (let i = 0; i < 5; i++) {
+  await sharp(join(film, "stop-" + i + ".webp"))
+    .resize(320).webp({quality: 82, effort: 3})
+    .toFile(join(film, "rail-" + i + ".webp"));
+}
+
 function writeStrip(name, pictures) {
   // Offsets are little-endian. Each frame starts with its original frame ID.
   const offsets = Buffer.alloc(4 * (pictures.length + 1));

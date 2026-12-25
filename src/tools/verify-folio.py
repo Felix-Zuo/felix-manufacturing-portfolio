@@ -79,6 +79,27 @@ def projects(page, lang):
     print(lang, len(PROJECTS), "projects and", total, "scenarios passed")
 
 
+def study(page, lang):
+    visit(page, f"/?lang={lang}#study")
+    page.wait_for_selector("header[data-reading]")
+    page.wait_for_function("document.querySelector('#study').getBoundingClientRect().top < 120")
+    buttons = page.locator("#study button[data-pending]")
+    assert buttons.count() == 5
+    page.wait_for_function("""() =>
+        [...document.querySelectorAll('#study button img')].filter(i => i.naturalWidth).length === 5""")
+    buttons.first.focus()
+    page.keyboard.press("ArrowRight")
+    card = page.locator('#study figure[data-angle="1"]')
+    card.locator('figcaption a[data-project-room="takt-simulator"]').click()
+    page.locator('dialog[open] [data-project="takt-simulator"] h1').wait_for()
+    page.locator("dialog [data-project-close]").click()
+    page.wait_for_selector("dialog", state="detached")
+    assert card.count() == 1
+    buttons.first.click()
+    page.locator('#study figure[data-angle="0"] input[type="range"]').wait_for()
+    print(lang, "camera thumbnails and return to the selected angle passed")
+
+
 def navigation(page, lang):
     page.locator("header [data-index-open]").click()
     page.wait_for_selector("dialog[open]")
@@ -128,6 +149,7 @@ def check(browser, lang, mobile):
             camera(page)
         projects(page, lang)
         navigation(page, lang)
+        study(page, lang)
         assert not issues, issues
     finally:
         page.close()

@@ -54,3 +54,4 @@ next-env.d.ts
 
 # Rebuilt from the original WebP sequences before dev/build
 /public/portfolio/folio/hub-*.frames
+/public/portfolio/folio/factory-film-75/rail-*.webp

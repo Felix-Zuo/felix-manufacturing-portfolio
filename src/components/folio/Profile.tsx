@@ -27,7 +27,7 @@ export function Profile({ lang, links }: ProfileProps) {
       text: en ? "Preparing one notice used to take about 30 minutes. My tool fills it from the schedule in under a minute, ready for the issuer to check."
         : "过去准备一张单约需 30 分钟。现在工具从排程表取数填单，不到 1 分钟就能交给发单人核对。",
       action: en ? "Open the notice desk" : "打开制单台",
-      still:"factory-film/stop-2.webp",
+      still:"factory-film-75/stop-2.webp",
       href: links.notice,
     },
     {
