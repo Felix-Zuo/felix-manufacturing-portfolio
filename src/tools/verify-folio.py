@@ -48,7 +48,34 @@ def camera(page):
     page.keyboard.press("PageDown")
     station(page, 3)
     assert page.evaluate("scrollY < 5")
-    print("Camera, resume and keyboard handoff passed")
+    page.keyboard.press("PageDown")
+    station(page, 4)
+    # The reading project is linked to the studio display. An SVG link with
+    # pointer-events:all can intercept the whole page even at zero opacity.
+    page.evaluate("""() => {
+        const root=document.querySelector("[data-chapters-guided]");
+        const hotspot=document.querySelector("#factory [data-surface] polygon");
+        const hit=()=>{
+            const r=hotspot.getBoundingClientRect();
+            return !!document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest("[data-surface]");
+        };
+        window.monitorHits={before:hit(),inside:[]};
+        root.addEventListener("folio-camera",function sample(e){
+            if(root.dataset.lens!=="monitor")return;
+            const progress=e.detail/(innerHeight-document.querySelector('header').offsetHeight);
+            if(progress>.4 && progress<.68){
+                window.monitorHits.inside.push(hit());
+                root.removeEventListener("folio-camera",sample);
+            }
+        });
+    }""")
+    page.mouse.wheel(0, 118)
+    page.wait_for_function("scrollY>10 && document.querySelector('[data-chapters-guided]').dataset.chapterPhase==='rest'")
+    assert page.evaluate("monitorHits") == {"before": True, "inside": [False]}
+    page.mouse.wheel(0, -118)
+    page.wait_for_function("scrollY<5 && document.querySelector('[data-chapters-guided]').dataset.chapterPhase==='rest'")
+    assert page.locator("#factory [data-surface]").evaluate("el=>getComputedStyle(el).pointerEvents!=='none'")
+    print("Camera, resume, keyboard handoff and monitor hit areas passed")
 
 
 def projects(page, lang):

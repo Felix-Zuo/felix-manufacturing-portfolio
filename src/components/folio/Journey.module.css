@@ -21,14 +21,22 @@
 .book [id="study"] h2 {font:400 clamp(42px, min(6.6vw,9svh),110px)/.98 "Factory Instrument","Songti SC",SimSun,serif;letter-spacing:-.045em;}
 .book [id="study"] figcaption h3 {margin-bottom:24px;}
 .book [id="study"] > div:first-child {display:block;margin-bottom:clamp(22px,3svh,45px);}
-.book[data-lens] :is([data-camera-plane],[data-camera-plane] *) {overflow-anchor:none;}
+/* The plane opts its subtree out of anchoring. A wildcard under the root
+   lens would make every shot invalidate styles on the entire document. */
+.book [data-camera-plane] {overflow-anchor:none;}
 .book[data-lens] [data-camera-plane] {pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;}
 .book[data-lens] [data-camera-plane] [data-reading-entry] {animation:none;}
 .book [data-arriving] {will-change:transform,opacity;isolation:isolate;backface-visibility:hidden;}
 .book [data-arriving] :is([data-chapter-stop],[data-vinyl],[data-inline-film],[data-inline-film]>:first-child) {will-change:transform;}
-.book[data-lens="monitor"] > header {opacity:var(--mast-visibility,1);transition:none;}
-.book[data-lens="monitor"] [id="factory"] > :not(:first-child) {opacity:var(--room-visibility,1);transition:none;}
+.book[data-lens="monitor"] > header {opacity:var(--mast-visibility,1);transition:none;pointer-events:none;}
+/* Scope the monitor controls to the final factory stop. Keep every other
+   chapter out of the style invalidation triggered by opening the screen. */
+.book [id="factory"][data-camera-plane][data-stop="4"] > :not(:first-child) {opacity:var(--room-visibility,1);transition:none !important;}
 .book[data-lens="monitor"] [id="factory"] > div:first-child svg {opacity:0;}
+/* SVG hit areas and touch handles opt back into pointer events explicitly.
+   Don't let an invisible surface open the book or swallow a swipe. */
+.book [data-camera-plane][id="factory"][data-stop="4"] :is(a,button),
+.book [data-camera-plane]:not([data-landed]) :is(a,button,[data-scrub-axis]) {pointer-events:none;}
 .book[data-lens] > header nav a::after {transition:transform .44s ease;}
 @media(min-width:960px) {
   .book[data-chapters-guided] [id="shipping"] > div {max-width:min(1710px,173svh);}
@@ -55,8 +63,7 @@
   .book[data-chapters-guided] [id="experience"] > div {max-width:min(1440px,168svh);}
   .book[data-chapters-guided] [data-erp] > div {max-width:min(1910px,178svh);}
 }
-.book[data-lens="monitor"] [id="factory"] > :not(:first-child) {transition:none !important;}
- .book > header[data-reading="true"] {transition:none;}
+.book > header[data-reading="true"] {transition:none;}
 .book:has([data-camera-plane][id="factory"]) > header[data-reading="true"] {background:var(--folio-porcelain);color:var(--folio-ink);}
 .book[data-lens="monitor"]:has([id="factory"][data-camera-plane]) > header {opacity:var(--mast-visibility);}
 .book[data-lens] [data-camera-plane] {box-shadow:0 0 0 1px #17131308;}
