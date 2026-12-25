@@ -8,13 +8,14 @@ function ease(t: number, start: number, end: number) {
 
 type Lens = {x: number; y: number; scale: number; rotation: number};
 
-export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, height: number) {
+export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, height: number, light:boolean) {
   const bench = desk.querySelector<HTMLElement>('[data-motion-stage="erp-order"]');
   const folder = bench?.querySelector<HTMLElement>("[data-late]");
   const camera = voyage.querySelector<SVGGElement>("[data-chart-camera]");
   const chart = camera?.ownerSVGElement;
+  const aerial = voyage.querySelector<HTMLImageElement>("[data-terminal]");
   const width = desk.getBoundingClientRect().width;
-  if (width < 920 || height < 440 || !bench || !folder || !chart || !camera) return null;
+  if (width < 920 || height < 440 || !bench || !folder || !chart || !camera || !aerial) return null;
 
   const plate = bench.getBoundingClientRect();
   const sea = chart.getBoundingClientRect();
@@ -40,6 +41,35 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
     x: plate.left + jawX, y: plate.top - top + jawY,
     rotation: 8, scale: magnification / nativeScale,
   };
+  if (light) {
+    // The caliper jaws open onto the cranes. Keep both images at their
+    // native scale until the berth reaches its final screen position.
+    const x = sea.left + sea.width * 1209.75 / 1672;
+    const y = sea.top - top + sea.height * 353 / 941;
+    const paper = folder.style.transform;
+    const title = chart.parentElement?.previousElementSibling as HTMLElement|null;
+    const controls = title ? [chart,title] : [chart];
+    const opacities = controls.map(node=>node.style.opacity);
+    const edges = [y,width-x,height-y,x];
+    const berth = [sea.top-top, width-sea.right, height-(sea.bottom-top), sea.left];
+    return {
+      draw(t:number) {
+        const part=ease(t,.04,.62), open=ease(t,0,.45), dock=ease(t,.28,.96);
+        const dx=(deskLens.x-x)*(1-dock), dy=(deskLens.y-y)*(1-dock);
+        const inset=edges.map((edge,i)=>Math.max(0,mix(edge,berth[i],i%2?part:open))*(1-ease(t,.48,.975)));
+        folder.style.transform=`translate3d(${-60 * part}%,${9 * part}%,0) rotate(${-1 - 4 * part}deg)`;
+        voyage.style.transform=`translate3d(${dx}px,${dy}px,0)`;
+        voyage.style.clipPath=`inset(${inset.join("px ")}px)`;
+        const readout=String(ease(t,.49,.88));
+        controls.forEach(node=>{if(node.style.opacity!==readout)node.style.opacity=readout;});
+      },
+      dispose(){
+        folder.style.transform=paper;
+        controls.forEach((node,i)=>{node.style.opacity=opacities[i];});
+      }
+    };
+  }
+
   // The chart can receive a final chapter update in a mutation observer,
   // after this transition was initialized. Read its SVG transform without
   // forcing layout or accidentally measuring our own parent transform.
@@ -51,7 +81,7 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
   gate.setAttribute("aria-hidden","true");
   const photo=new Image();
   photo.alt="";
-  photo.src=chart.querySelector("image")!.getAttribute("href")!;
+  photo.src=aerial.currentSrc || aerial.dataset.source!;
   photo.style.cssText=`position:absolute;top:0;left:0;display:block;width:${sea.width}px;height:${sea.height}px;transform-origin:0 0;will-change:transform;`;
   const macro=new Image();
   macro.alt="";
@@ -78,7 +108,7 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
   // route, labels and clock reappear on the pull-back, at their original scale.
   const hud = [
     ...chart.querySelectorAll<SVGElement>(':scope > rect, :scope > g:last-child, [data-chart-camera] > :not(image,[data-active="false"])'),
-    chart.previousElementSibling,
+    chart.parentElement?.previousElementSibling,
   ].filter((el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement);
   const saved = hud.map(el => ({ opacity: el.style.opacity, transition: el.style.transition }));
   const paper = folder.style.transform;
@@ -98,6 +128,7 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
     return `translate3d(${cx}px,${cy}px,0) rotate(${turn}deg) scale(${scale}) ${tilt} translate3d(${-lens.x}px,${-lens.y}px,0)`;
   }
 
+  let previousReveal = -1;
   return {
     draw(t: number) {
       focusCrane(camera);
@@ -121,7 +152,10 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
       voyage.style.opacity=String(revealChart);
       voyage.style.transform = revealChart>0?pose:"none";
       const reveal = ease(t, .75, .97);
-      hud.forEach((el, i) => { el.style.opacity = reveal === 1 ? saved[i].opacity : String(reveal); });
+      if(reveal!==previousReveal) {
+        previousReveal=reveal;
+        hud.forEach((el, i) => { el.style.opacity = reveal === 1 ? saved[i].opacity : String(reveal); });
+      }
     },
     dispose() {
       gate.remove();

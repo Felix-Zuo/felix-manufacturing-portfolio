@@ -25,7 +25,7 @@ The public site runs on the Next.js App Router. The implementation notes below t
 
 Run `npm ci`, `npm run lint` and `npm run build`. The development and build scripts pack the existing WebP frames into two progressive sequences, each with a smaller transfer variant. Shared endpoints always use the original renders. Keep the individual originals available as a fallback. The generated files are ignored by Git. The same step derives five lightweight camera thumbnails. The lighting study reuses the tour stills on demand and opens the matching project in place.
 
-Start the production build with `npm start` and run `python src/tools/verify-folio.py` with Python Playwright and Chromium installed. Set `ORIGIN` to test a different host or `BROWSER_CHANNEL` to use a locally installed browser. Check factory playback and return navigation, both languages, project examples, the case pages and the final contact links. Also exercise slow and missing media on a local build.
+Start the production build with `npm start` and run `python src/tools/verify-folio.py` with Python Playwright and Chromium installed. Set `ORIGIN` to test a different host or `BROWSER_CHANNEL` to use a locally installed browser. Check factory playback and return navigation, both languages, project examples, the case pages and the final contact links. Also exercise slow and missing media on a local build. Sustained late frames switch the next lens to a native-size composition for the port, map or contact shot. Check forward and reverse motion with and without `data-light-camera`. The route and satellite image share one mathematical camera but occupy separate drawing layers.
 
 ## Key Case Studies
 

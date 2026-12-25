@@ -1,5 +1,6 @@
 import { resolveSection } from "./folioDestinations";
 import { studioCamera } from "./StudioCamera";
+import { needsLightComposition, recordMotionFrame } from "./motionPace";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { bindChapterInputs } from "./chapterInputs";
 import { firstOf, indexFromLocation } from "./guidedShots";
@@ -194,6 +195,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     const j=journey;
     if(j){
       if(!dirty&&Math.abs(scrollY-j.anchor)>5){cancel();sync(scrollY);return;}
+      recordMotionFrame(now-j.last);
       const dt=Math.max(0,Math.min(54,now-j.last));
       j.last=now;
       j.cursor=clamp(j.cursor+j.dir*dt*j.speed/j.duration);
@@ -300,6 +302,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     }
     phase("travel");
     if(cross) {
+      page.toggleAttribute("data-light-camera",needsLightComposition());
       page.dispatchEvent(new Event("folio-travel"));
       window.scrollTo({top:b.y,behavior:"instant"});
     }
@@ -383,6 +386,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     window.removeEventListener("folio-factory-continue",leaveFactory);
     window.removeEventListener("scroll",request);
     window.removeEventListener("resize",invalidate);
+    page.removeAttribute("data-light-camera");
     cancelAnimationFrame(frame);
     delete page.dataset.chaptersReady;delete page.dataset.chaptersGuided;delete page.dataset.chapterPhase;
     for(const stage of stages)stage.el.style.removeProperty("--chapter-progress");

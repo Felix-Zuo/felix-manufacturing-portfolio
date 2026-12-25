@@ -111,7 +111,7 @@
 }
 .contact:not([data-near-art]) .pressPlate::before {background-image:none;}
 .pressPlate::after {
-  content:"";position:absolute;inset:0;
+  content:"";position:absolute;inset:0;opacity:var(--shading,1);
   background:radial-gradient(ellipse 57% 118% at center,#0e0c0b 19%,#100d0bee 42%,#100d0b30 80%,transparent),
     linear-gradient(0deg,#080707ef,transparent 29%,transparent 80%,#15100d55);
 }
@@ -131,6 +131,7 @@
   .folio[data-chapters-ready] .pressPlate::before {
     transform:scale(calc(1.02 + (1 - var(--chapter-progress,1)) * .32)) rotate(calc((1 - var(--chapter-progress,1)) * -6deg));
   }
+  .folio[data-light-camera] .pressPlate::before {transform:scale(1.02);}
   .folio[data-chapters-ready] .contactInner h2 { transform:translateY(calc((1 - var(--chapter-progress,1)) * 35%));
     opacity:clamp(.25,calc(.25 + var(--chapter-progress,1) * 1.12),1); }
   .folio[data-chapters-ready] .addresses a {transform:translateY(calc((1 - var(--chapter-progress,1)) * 25px));}

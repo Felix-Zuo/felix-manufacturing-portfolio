@@ -10,6 +10,7 @@ import { conserveData, movieURL } from "./clipBuffer";
 import { useFactoryGestures } from "./useFactoryGestures";
 import { projectPath } from "./projectCatalog";
 import { primeOrbit } from "./hubFrames";
+import { recordMotionFrame } from "./motionPace";
 import { folioName, workStatus } from "./folioIdentity";
 import styles from "./FactoryFilm.module.css";
 
@@ -137,6 +138,7 @@ function useCameraDrive(stage: RefObject<HTMLElement | null>, drive: RefObject<{
     let frame = 0, previous = performance.now();
     const coast = (now: number) => {
       if (!video.paused) {
+        recordMotionFrame(now-previous);
         const dt = Math.min(66, Math.max(0,now-previous));
         const {speed,target} = drive.current;
         const smooth = speed + (target - speed) * (1 - Math.exp(-dt / (speed < target ? 165 : 295)));

@@ -205,7 +205,7 @@ function carry(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
   }};
 }
 
-function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move {
+function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number,light:boolean):Move {
   const id=b.dataset.plane||b.id;
   const cx=w*.5,cy=h*.5;
   const focus = (selector:string,fx:number,fy:number) => {
@@ -219,6 +219,27 @@ function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move {
     id==="experience"?focus('[data-inline-film]',.68,.4):[cx,cy];
   const radius=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
   const book=id==="practice"||id==="management";
+  if(light && id==="market-atlas") {
+    // Register the map's centre with the bearing, then open the page around
+    // it. Separate the two sets of titles so labels never cross in the hole.
+    const map=b.querySelector('[data-motion-stage="market-atlas"] svg')?.getBoundingClientRect();
+    const mx=Math.max(1,Math.min(w-1,map?map.left+map.width/2:x));
+    const my=map?Math.max(h*.2,Math.min(h*.8,map.top-top+map.height/2)):y;
+    const limit=Math.min(mx,w-mx,my,h-my,(map?.height??h)*.48);
+    const earlier=Array.from(a.querySelectorAll<HTMLElement>('[data-motion-stage="hub-specimen"] > div:first-child'));
+    const later=Array.from(b.querySelectorAll<HTMLElement>(
+      '[data-motion-stage="prior-programs"] > :is(h3,ul),[data-motion-stage="market-atlas"] > div:first-child'));
+    const nodes=[...earlier,...later];
+    const opacity=nodes.map(el=>el.style.opacity);
+    return {draw(t){
+      const r=limit*band(t,0,.46), fill=band(t,.35,.995), drift=1-band(t,.08,.9);
+      const edges=[my,w-mx,h-my,mx].map(d=>Math.max(0,d-r)*(1-fill));
+      b.style.transform=`translate3d(${(x-mx)*drift}px,${(y-my)*drift}px,0)`;
+      b.style.clipPath=`inset(${edges.join("px ")}px round ${r*(1-fill)}px)`;
+      earlier.forEach(el=>{el.style.opacity=String(1-band(t,.02,.4));});
+      later.forEach(el=>{el.style.opacity=String(band(t,.64,.975));});
+    },dispose(){nodes.forEach((el,i)=>{el.style.opacity=opacity[i];})}};
+  }
   return {draw(t) {
     const outgoing=a.style, incoming=b.style, p=1-t;
     if(id==="market-atlas" || id==="work") {
@@ -263,10 +284,11 @@ export function studioCamera(root:HTMLElement,from:HTMLElement,to:HTMLElement,to
     plane.dataset.cameraPlane="";
     Object.assign(plane.style,{position:"relative",isolation:"isolate",transformOrigin:"0px 0px",zIndex:String(i+2),translate:`0px ${y-boxes[i].top}px`});
   }
+  const light=root.hasAttribute("data-light-camera");
   const cut=(from.id==="factory" && monitor(root,from,to,top,w,h)) ||
     (to.dataset.plane==="hub-specimen" && orbit(from,to,top,w,h)) ||
-    (from.id==="erp" && to.id==="shipping" && !offsetA && !offsetB && portMatch(from,to,top,h)) ||
-    closingMatch(from,to,top,h) || (!offsetA && !offsetB && carry(from,to,top,w,h)) || change(from,to,top,w,h);
+    (from.id==="erp" && to.id==="shipping" && !offsetA && !offsetB && portMatch(from,to,top,h,light)) ||
+    closingMatch(from,to,top,h,light) || (!offsetA && !offsetB && carry(from,to,top,w,h)) || change(from,to,top,w,h,light);
   return {draw:cut.draw,dispose(){
     cut.dispose();
     delete root.dataset.lens;

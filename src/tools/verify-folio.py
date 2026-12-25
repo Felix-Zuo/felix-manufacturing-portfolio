@@ -79,6 +79,24 @@ def projects(page, lang):
     print(lang, len(PROJECTS), "projects and", total, "scenarios passed")
 
 
+def voyage(page, lang):
+    page.locator("header [data-index-open]").click()
+    page.locator("dialog [data-index-dest=shipping]").click()
+    page.wait_for_selector("dialog[open]", state="detached")
+    assert urlsplit(page.url).fragment == "shipping"
+    page.wait_for_function("Math.abs(document.querySelector('#shipping').getBoundingClientRect().top) < 130")
+    page.wait_for_function("""() => document.querySelector("#shipping [data-terminal]")?.naturalWidth > 0""")
+    page.wait_for_selector("#shipping [data-chart-camera]")
+    page.wait_for_function("""() => {
+        const map = document.querySelector("#shipping [data-terminal]").getBoundingClientRect()
+        const route = document.querySelector("#shipping [data-chart-camera]").getScreenCTM()
+        return map.width > 0 && Math.max(Math.abs(route.e - map.left), Math.abs(route.f - map.top),
+            Math.abs(route.a * 1000 - map.width), Math.abs(route.d * 562.5 - map.height)) < 1.25
+    }""")
+    assert page.locator("#shipping [data-ship] image").get_attribute("href")
+    print(lang, "harbour and route alignment passed")
+
+
 def study(page, lang):
     visit(page, f"/?lang={lang}#study")
     page.wait_for_selector("header[data-reading]")
@@ -150,6 +168,7 @@ def check(browser, lang, mobile):
         projects(page, lang)
         navigation(page, lang)
         study(page, lang)
+        voyage(page, lang)
         assert not issues, issues
     finally:
         page.close()

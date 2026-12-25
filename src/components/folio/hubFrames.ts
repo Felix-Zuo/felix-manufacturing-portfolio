@@ -1,4 +1,5 @@
 import { conserveData } from "./clipBuffer";
+import { needsLightComposition } from "./motionPace";
 
 type Kind = "motion" | "orbit";
 type Frame = { bytes:Uint8Array<ArrayBuffer> };
@@ -22,7 +23,7 @@ function strip(kind:Kind) {
   const cached = strips.get(kind);
   if (cached) return cached;
   const link=(navigator as Navigator & {connection?:{effectiveType?:string;downlink?:number;rtt?:number}}).connection;
-  const compact=innerWidth<820 || (link?.downlink??100)<9 || (link?.rtt??0)>460 ||
+  const compact=innerWidth<820 || needsLightComposition() || (link?.downlink??100)<9 || (link?.rtt??0)>460 ||
     /(^|-)2g|3g/.test(link?.effectiveType??"");
   const pack:Strip = {pictures:new Map(),ready:Promise.resolve(),done:false,compact,notify:()=>{}};
   function signal() {

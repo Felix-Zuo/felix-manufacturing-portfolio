@@ -72,6 +72,7 @@ export function MarketAtlas({lang}: {lang: Locale}) {
           </defs>
           <path d={grid} fill="none" stroke="#baad99" strokeWidth=".8" opacity=".67"/>
           <path d="M27 264h986" fill="none" stroke="#857766" strokeDasharray="6 6"/>
+          <use href={"#"+id+"coast"} fill="#968e80" opacity=".22"/>
           <g className={styles.print}>
             <use href={"#"+id+"coast"} fill="#968e80"/>
             <use href={"#"+id+"coast"} fill={"url(#"+id+"screen)"} stroke="#72695c" strokeWidth=".72"/>

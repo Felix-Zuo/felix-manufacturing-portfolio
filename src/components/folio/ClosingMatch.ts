@@ -12,7 +12,7 @@ const art = '[data-offhours] > :first-child';
 const media = `${art} [data-inline-film] > :first-child, ${art} [data-playing] > button`;
 type Cut = {draw(t: number): void; dispose(): void};
 
-export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, height: number): Cut | null {
+export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, height: number, light:boolean): Cut | null {
   const width = from.clientWidth;
   if (width < 920 || height < 480) return null;
   const pair = from.id + "/" + to.id;
@@ -143,6 +143,24 @@ export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, he
   const vinyl = one.querySelector<HTMLElement>('[data-playing] > button > span:first-child');
   const focal = vinyl ? bounds(vinyl) : a;
   one.style.transformOrigin = `${a.w / 2 + focal.x - a.x}px ${originA + focal.y - a.y}px`;
+  if(light) {
+    // The first visible part is the bright shoulder of the spline, aligned
+    // with the disc or book spine. Reveal the shaded centre with the text.
+    const shoulder=width*.735;
+    const edge=Math.min(height*.455,width*.25);
+    restore.push(()=>two.style.removeProperty("--shading"));
+    return cut(t => {
+      const grow=ramp(t,.04,.66), settle=ramp(t,.44,.99), drift=ramp(t,.08,.88);
+      const dx=(focal.x-shoulder)*(1-drift), dy=(focal.y-cy)*(1-drift);
+      const r=grow*edge;
+      const crop=[cy,width-shoulder,cy,shoulder].map(d=>Math.max(0,d-r)*(1-settle));
+      to.style.transform=shift(dx,dy);
+      to.style.clipPath=`inset(${crop.join("px ")}px round ${r*(1-settle)}px)`;
+      two.style.setProperty("--shading",String(ramp(t,.38,.86)));
+      leave(ramp(t,0,.51),46,-9);
+      enter(1-ramp(t,.64,.995),0,51);
+    });
+  }
   // Carry the unshaded steel teeth through the opening. The footer's own
   // exposure takes over as the camera passes through the bore.
   const edge = Math.hypot(width,height);

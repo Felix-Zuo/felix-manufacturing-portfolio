@@ -11,12 +11,14 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
   english: boolean; risk: number; waypoint: number | null; onReport: (index: number) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
-  useNearbyArt(svg);
+  const viewport = useRef<HTMLDivElement>(null);
+  useNearbyArt(viewport);
   const position = useRef<number | null>(null);
   const clip = useId();
   useEffect(() => {
     const chart = svg.current!;
     const stage = chart.closest<HTMLElement>("[data-chapter-stop]")!;
+    const aerial = viewport.current!.querySelector<HTMLImageElement>("[data-terminal]")!;
     const line = chart.querySelector<SVGPathElement>("[data-track]")!;
     const boat = chart.querySelector<SVGGElement>("[data-ship]")!;
     const camera = chart.querySelector<SVGGElement>("[data-chart-camera]")!;
@@ -41,7 +43,11 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
       const tangent = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
       const zoom = 1 + .26 * smooth(distance);
       const focus = 120 + 435 * distance;
-      camera.setAttribute("transform", `translate(${(1 - zoom) * focus} ${(1 - zoom) * (348 - 119 * distance)}) scale(${zoom})`);
+      // Pan the aerial photograph as a texture. Updating the ship, wake or
+      // stroke no longer invalidates the full-resolution bitmap in the SVG.
+      const dx = (1 - zoom) * focus, dy = (1 - zoom) * (348 - 119 * distance);
+      aerial.style.transform = `translate3d(${dx/10}%,${dy/5.625}%,0) scale(${zoom})`;
+      camera.setAttribute("transform", `translate(${dx} ${dy}) scale(${zoom})`);
       boat.setAttribute("transform", `translate(${x} ${y}) rotate(${tangent})`);
       line.setAttribute("stroke-dashoffset", String(1 - distance));
       const wakeStrength = clock < .54 ? Math.sin(Math.PI * clock / .54)
@@ -82,7 +88,11 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
     };
   }, [onReport, waypoint]);
 
-  return <svg ref={svg} className={styles.chart} viewBox="0 0 1000 562.5" role="img"
+  return <div ref={viewport} className={styles.water}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img data-terminal="" data-source="/portfolio/folio/cedar-terminal.webp"
+      width={1672} height={941} alt="" decoding="async" draggable={false}/>
+    <svg ref={svg} className={styles.chart} viewBox="0 0 1000 562.5" role="img"
     aria-label={english ? "Illustrative track from the outer passage via anchorage to Cedar Terminal." : "从外海经锚地驶入雪松码头的模拟航线。"}>
     <defs>
       <clipPath id={clip}><rect width="1000" height="562.5"/></clipPath>
@@ -91,7 +101,6 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
     </defs>
     <g clipPath={`url(#${clip})`}>
       <g data-chart-camera="">
-        <image data-source="/portfolio/folio/cedar-terminal.webp" width="1000" height="562.5" preserveAspectRatio="none"/>
         <path data-bearing="" d={outerPassage} fill="none"/>
         <path d={course} fill="none" stroke="#f9ede0" strokeOpacity=".66" strokeWidth="1.8" strokeDasharray="2 7"/>
         <path data-track="" d={course} pathLength="1" fill="none" stroke="#ffcf82" strokeWidth="3.2"
@@ -128,5 +137,6 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
     <g className={styles.compass} transform="translate(934 489)">
       <circle r="21"/><path d="M0 -25V25M-25 0H25M-6 6L0 -15 6 6 0 2Z"/><text textAnchor="middle" y="-31">{english ? "N" : "北"}</text>
     </g>
-  </svg>;
+    </svg>
+  </div>;
 }

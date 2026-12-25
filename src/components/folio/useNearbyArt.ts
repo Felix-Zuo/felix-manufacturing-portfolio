@@ -8,6 +8,9 @@ export function useNearbyArt(ref:RefObject<Element|null>,enabled=true) {
     if(!enabled || !node || node.hasAttribute("data-near-art"))return;
     const prepare=()=>{
       node.toggleAttribute("data-near-art",true);
+      for(const image of node.querySelectorAll<HTMLImageElement>("img[data-source]")){
+        image.src=image.dataset.source!;
+      }
       for(const image of node.querySelectorAll("image[data-source]")){
         image.setAttribute("href",image.getAttribute("data-source")!);
       }
