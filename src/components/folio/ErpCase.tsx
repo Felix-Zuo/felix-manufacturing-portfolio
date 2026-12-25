@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import {ProjectLink} from "./ProjectRoom";
+
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import styles from "./ErpCase.module.css";
 
 // A synthetic, single-material excerpt of bearing-factory-offline's
@@ -82,6 +84,21 @@ export function ErpCase({ english, initialShot = 1 }: { english: boolean; initia
   const [planning, selectPlanning] = useState(initialShot !== 3);
   const [countUnit,setCountUnit]=useState<"pieces"|"lots">("pieces");
   const [bothAreas, selectBoth] = useState(initialShot === 3);
+  useEffect(()=>{
+    function fromExample(){
+      if(location.hash!=="#erp")return;
+      const shot=Number(new URLSearchParams(location.search).get("shot"));
+      if(shot===1 || shot===2){
+        selectPlanning(true);
+        selectArrival(arrivalDays[shot-1]);
+      }else if(shot===3){
+        selectPlanning(false);
+        selectBoth(true);
+      }
+    }
+    window.addEventListener("folio-project",fromExample);
+    return ()=>window.removeEventListener("folio-project",fromExample);
+  },[]);
   const id = useId();
   const onTime = arrival <= plan.needDay;
   const available = plan.onHand + (onTime ? plan.incoming : 0);
@@ -95,6 +112,7 @@ export function ErpCase({ english, initialShot = 1 }: { english: boolean; initia
         <div className={styles.copy}>
           <h2 id={id + "-title"} data-reveal="title">{english ? "Factory ERP" : "工厂 ERP"}</h2>
           <p className={styles.access}>{english?"I built a planning and stocktaking system for a bearing plant. Try changing a delivery date or combining two stock counts.":"我给轴承厂做了这套系统。计划员用它核对物料，仓库和线边也能一起盘点。"}</p>
+          <ProjectLink id="erp" lang={english?"en":"zh"} sample={planning?arrivalDays.indexOf(arrival):undefined}/>
           <div className={styles.views} data-reveal="rule" role="group" aria-label={english ? "ERP workflow" : "ERP 流程"}>
             <button type="button" aria-pressed={planning} onClick={() => selectPlanning(true)}>{english ? "Material planning" : "物料计划"}</button>
             <button type="button" aria-pressed={!planning} onClick={() => selectPlanning(false)}>{english ? "Floor stocktake" : "现场盘点"}</button>

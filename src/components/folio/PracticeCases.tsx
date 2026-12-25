@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import {ProjectLink} from "./ProjectRoom";
+
+import { useState, useSyncExternalStore, type MouseEvent } from "react";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { portfolioProjects } from "@/data/portfolioProjects";
@@ -42,7 +44,14 @@ const projects = [
 
 const ids: readonly string[] = projects.map(project => project.id);
 const sources = new Map(portfolioProjects.map(project => [project.id, project.repoUrl]));
-const root = "/cinematic-lab/folio";
+function listenProject(notify:()=>void) {
+  window.addEventListener("popstate",notify);
+  window.addEventListener("folio-project",notify);
+  return ()=>{
+    window.removeEventListener("popstate",notify);
+    window.removeEventListener("folio-project",notify);
+  };
+}
 
 function projectFromUrl() {
   if (typeof window === "undefined") return projects[0].id;
@@ -159,20 +168,20 @@ const exhibits = {
 
 export function PracticeCases({ english }: { english: boolean }) {
   const lang: Locale=english ? "en":"zh";
-  const [active, select] = useState(projectFromUrl);
+  const active = useSyncExternalStore(listenProject,projectFromUrl,()=>projects[0].id);
   const project = projects.find(item=>item.id===active) ?? projects[0];
   const panel = usePanelTransition<HTMLElement>(projects.indexOf(project));
   const Sample = exhibits[project.id];
   function detailLink(id: string) {
     const query = new URLSearchParams(typeof window === "undefined" ? undefined : location.search);
     query.set("lang",lang);query.set("view","read");query.set("project",id);query.delete("shot");query.delete("station");
-    return root + "?" + query.toString() + "#practice";
+    return (typeof location==="undefined"?"/":location.pathname) + "?" + query.toString() + "#practice";
   }
   function choose(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0) return;
     event.preventDefault();
     history.replaceState(history.state,"",detailLink(id));
-    select(id);
+    window.dispatchEvent(new Event("folio-project"));
   }
   return <section id="practice" data-selected={project.id} className={styles.practice} aria-labelledby="practice-title">
     <div className={styles.inner} data-motion-stage="project-covers" data-chapter-stop="" data-chapter-duration="1670" data-reading-static="">
@@ -190,6 +199,7 @@ export function PracticeCases({ english }: { english: boolean }) {
           <p className={styles.kind}>{project.kind[lang]}</p>
           <h3 id="practice-question">{project.headline[lang]}</h3><p>{project.body[lang]}</p>
           <div className={styles.actions}>
+            <ProjectLink id={project.id} lang={lang}/>
             <a href={project.action.href} target="_blank" rel="noreferrer">{project.action.label[lang]} <ArrowUpRight size={16}/></a>
             <a href={sources.get(project.id)} target="_blank" rel="noreferrer">{both("Source code","查看源码")[lang]} <ArrowUpRight size={16}/></a>
           </div>

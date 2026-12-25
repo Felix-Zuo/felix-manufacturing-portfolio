@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import {ProjectLink} from "./ProjectRoom";
+
+import { useEffect, useId, useState } from "react";
 import { ArrowUpRight, RotateCcw } from "lucide-react";
 import styles from "./ShippingCase.module.css";
 import { VoyageFilm } from "./VoyageFilm";
@@ -55,15 +57,30 @@ export function ShippingCase({ english, initialShot = 2 }: { english: boolean; i
   const tr = (en: string, zh: string) => english ? en : zh;
   const june = (day: number, time: string) => tr(`${day} Jun ${time}`, `6月${day}日 ${time}`);
   const [chartReplay, setChartReplay] = useState(false);
+  useEffect(()=>{
+    function fromExample(){
+      if(location.hash!=="#shipping")return;
+      const step=Number(new URLSearchParams(location.search).get("shot"))-1;
+      if(!reports[step])return;
+      select(step);
+      setVoyage(step);
+      setChartReplay(false);
+    }
+    window.addEventListener("folio-project",fromExample);
+    return ()=>window.removeEventListener("folio-project",fromExample);
+  },[]);
 
   return (
     <section id="shipping" className={styles.shipping} aria-labelledby={id+"title"}>
       <div className={styles.inner} data-chapter-stop="" data-motion-stage="voyage" data-chapter-duration="3150">
         <div className={styles.head}>
           <h2 data-reveal="title" id={id+"title"}>{english ? "Shipping Control Tower" : "海运在途监控"}</h2>
+          <div className={styles.destinations}>
+          <ProjectLink id="shipping" lang={english?"en":"zh"} sample={selected}/>
           <a data-reveal="text" data-delay="1" href="https://shipping-control-tower.vercel.app/" target="_blank" rel="noreferrer">
             {english ? "Visit the live site" : "打开海运监控站"}<ArrowUpRight aria-hidden size={19}/>
           </a>
+          </div>
         </div>
         <div className={styles.spread}>
           <figure className={styles.log} aria-label={tr("Sample voyage record", "模拟航次记录")}>

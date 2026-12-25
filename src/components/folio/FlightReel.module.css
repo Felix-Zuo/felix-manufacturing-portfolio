@@ -1,0 +1,8 @@
+.reel,.reel>img,.reel>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;pointer-events:none}
+.reel>video{opacity:0}
+.reel[data-reel-state="playing"]>video,.reel>video[data-primed]{opacity:1}
+.status{position:absolute;left:var(--gutter,5vw);bottom:clamp(125px,20svh,212px);z-index:3;display:flex;align-items:center;gap:14px;pointer-events:auto;color:#fff9f1}
+.status progress{width:84px;height:4px;accent-color:#ff884f;opacity:.95}
+.status button{padding:9px 16px;background:#221b17dc;border:1px solid #ffffff75;border-radius:999px;color:inherit;font:inherit;font-size:13px}
+.status button:hover,.status button:focus-visible{background:#f9f4e9;color:#221b17}
+@media(max-width:760px){.status{bottom:14px}}

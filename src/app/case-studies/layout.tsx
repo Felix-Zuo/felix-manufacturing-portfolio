@@ -1,6 +1,6 @@
-import { SiteNav } from "@/components/SiteNav";
-import { SiteFooter } from "@/components/SiteFooter";
-import "./legacy.css";
-export default function Layout({children}:{children: React.ReactNode}) {
-  return <><SiteNav/>{children}<SiteFooter/></>;
+import type {ReactNode} from "react";
+
+// Field notes and the project viewer share the main site's type and language.
+export default function Layout({children}:{children:ReactNode}) {
+  return children;
 }

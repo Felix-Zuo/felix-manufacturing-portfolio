@@ -124,3 +124,10 @@
   .pin circle:last-of-type {r: 10px;}
   .focus {stroke-width: 1.75;}
 }
+
+@media (min-width:960px) and (max-height:940px) {
+  :global([data-chapters-guided]) .register h3 {font-size:clamp(33px,5.7svh,50px);margin-bottom:2svh;}
+  :global([data-chapters-guided]) .row {min-height:clamp(36px,5.9svh,54px);padding-block:4px;font-size:clamp(16px,2.35svh,21px);}
+  :global([data-chapters-guided]) .products {padding-top:1.6svh;}
+  :global([data-chapters-guided]) .products p {font-size:clamp(14px,1.9svh,16px);line-height:1.47;}
+}

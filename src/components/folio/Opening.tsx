@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowDownRight } from "lucide-react";
-import { BufferedReel, type ReelPhase } from "./BufferedReel";
+import type { ReelPhase } from "./BufferedReel";
+import { FlightReel } from "./FlightReel";
 import { NoticeProof } from "./NoticeProof";
 import { folioName } from "./folioIdentity";
 import framing from "../../../public/portfolio/folio/opening-en/framing.json";
@@ -127,7 +128,7 @@ export function Opening({ english, onLanguage, returnTo, returnLabel, toolsHref,
   }, [enter, exit, skip]);
 
   const onPhase = useCallback((phase: ReelPhase) => {
-    if (phase === "ended" && state.current === scene) {
+    if ((phase === "ended" || phase === "error" || phase === "blocked") && state.current === scene) {
       if (scene === "forward") jump("notice");
       if (scene === "reverse") jump("cover");
     }
@@ -155,11 +156,10 @@ export function Opening({ english, onLanguage, returnTo, returnLabel, toolsHref,
         <img src={reels + "cover.webp"} width="1600" height="900" fetchPriority="high" alt="" /></picture>
         <picture><source media={portraitMedia} srcSet={reels + "notice-portrait-docked.webp"} />
         <img className={styles.docked} src={reels + "notice-desktop-docked.webp"} alt="" loading="lazy" /></picture>
-        {inMotion && <BufferedReel key={scene + format}
+        {inMotion && <FlightReel key={scene + format}
           src={film + "notice-" + format + (scene === "reverse" ? "-reverse" : "") + ".mp4"}
-          poster={scene === "forward" ? cover : docked} end={scene === "forward" ? docked : cover}
-          english={english} play onPhase={onPhase}
-          alt={english ? "Production notice on the planning desk" : "计划办公室桌面上的生产通知单"} />}
+          poster={scene === "forward" ? cover : docked}
+          english={english} onPhase={onPhase} />}
       </div>
       <div className={styles.grade} aria-hidden="true" />
       <header className={styles.header}>

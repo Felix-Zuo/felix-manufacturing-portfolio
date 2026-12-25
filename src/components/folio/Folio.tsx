@@ -10,9 +10,11 @@ import {ErpCase} from "./ErpCase";
 import {FactoryFilm} from "./FactoryFilm";
 import {FactoryStudy} from "./FactoryStudy";
 import {FolioMotionUI} from "./FolioMotionUI";
-import {LanguageGate} from "./LanguageGate";
+import {Entrance} from "./Entrance";
 import {Opening} from "./Opening";
+import {ProjectLink,ProjectOverlay} from "./ProjectRoom";
 import {Profile} from "./Profile";
+import {SceneIndex} from "./SceneIndex";
 import {ShippingCase} from "./ShippingCase";
 import {WorkIndex} from "./WorkIndex";
 import {useFolioLanguage} from "./folioLanguage";
@@ -74,6 +76,15 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
   useReadingMotion(page,chosen);
   useReadingDrag(page,chosen);
   useEffect(()=>{
+    const readSelection=()=>{
+      if(location.hash==="#work" && new URLSearchParams(location.search).has("shot")){
+        setSelected(indexFromLocation()-firstOf("work"));
+      }
+    };
+    window.addEventListener("folio-project",readSelection);
+    return ()=>window.removeEventListener("folio-project",readSelection);
+  },[]);
+  useEffect(()=>{
     const hero=document.getElementById("factory");
     if (!hero || !chosen) return;
     // A section anchor leaves 66px of the preceding shot behind the masthead.
@@ -89,6 +100,8 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
       <header className={styles.mast} data-reading={reading}>
         <a className={styles.brand} href="#factory" translate="no">{folioName[lang]}</a>
         <FolioMotionUI lang={lang}/>
+        <SceneIndex lang={lang}/>
+        <ProjectLink id="erp" lang={lang} index/>
         <div className={styles.chapterTools} role="group" aria-label={en?"Reading controls":"阅读方式"}>
           {guided && <button type="button" data-chapter-step="previous" aria-label={en?"Previous reading stop":"上一个展示点"}><ChevronUp size={16}/></button>}
           <button type="button" className={styles.readMode} aria-pressed={guided}
@@ -132,8 +145,18 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
   </div>;
 }
 
-export function Folio({noticeOnly=false}:{noticeOnly?:boolean}) {
+export function Folio({noticeOnly=false,requested}:{noticeOnly?:boolean;requested?:Locale}) {
   const {lang,choose}=useFolioLanguage();
-  if (noticeOnly) return lang ? <NoticePage lang={lang} switchLanguage={()=>choose(lang==="en"?"zh":"en")}/> : <LanguageGate choose={choose}/>;
-  return <Portfolio lang={lang} choose={choose}/>;
+  // A direct link already includes a language. Never flash the choice screen
+  // or boot a second movie while the client resolves the chapter bookmark.
+  if(!lang && requested)return <main className={styles.bootstrap} lang={requested==="zh"?"zh-CN":"en"}
+    data-direct={noticeOnly?"notice":"folio"} aria-busy="true">
+    <div role="status" aria-label={requested==="zh"?"正在打开":"Loading"}>
+      <span translate="no">{folioName[requested]}</span><i/>
+    </div>
+    <noscript><a href={"/projects?lang="+requested}>{requested==="zh"?"查看作品集":"Browse the projects"}</a></noscript>
+  </main>;
+  if (noticeOnly) return lang ? <NoticePage lang={lang} switchLanguage={()=>choose(lang==="en"?"zh":"en")}/> :
+    <main className={styles.noticeStatic}><Entrance onChoose={choose}/></main>;
+  return <><Portfolio lang={lang} choose={choose}/>{lang && <ProjectOverlay/>}</>;
 }

@@ -217,3 +217,13 @@
 @media(max-width:1050px) {
   :global([data-chapters-ready]) .bookPage,:global([data-chapters-ready]) .dictionary { transform:none; }
 }
+
+@media (min-width:960px) and (max-height:810px) {
+  .inner {grid-template-columns:minmax(0,.91fr) minmax(0,1.39fr);column-gap:3vw;}
+  .inner h2, .inner h2:lang(en) {font-size:clamp(38px,6.75svh,55px);}
+  .index {margin-block:2.1svh;}
+  .index a {grid-template-columns:clamp(48px,7.6svh,68px) minmax(0,1fr) auto;padding-block:5px;}
+  .layout .copy h3 {margin-block:6px 10px;}
+  .copy > p {line-height:1.48;}
+  .actions {margin-top:12px;column-gap:13px;}
+}

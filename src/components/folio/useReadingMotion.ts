@@ -1,3 +1,4 @@
+import { isFolio,resolveSection } from "./folioDestinations";
 import { useEffect, type RefObject } from "react";
 
 const candidates = "[data-reveal],h2,h3,p,figure,blockquote,[data-career],article > a";
@@ -23,7 +24,7 @@ export function useReadingMotion(root: RefObject<HTMLElement | null>, enabled: b
           // A camera plane already moves its type and artwork together. A
           // delayed paragraph fade would replay when the plane is released.
           if (el.hasAttribute("data-reveal")) el.setAttribute("data-entered", "true");
-          if (el.closest("[data-camera-plane]")) continue;
+          if (el.closest("[data-camera-plane]") || page.hasAttribute("data-chapters-guided")) continue;
           const section = el.closest("section,footer") || page;
           const slot = slots.get(section) ?? 0;
           slots.set(section, slot + 1);
@@ -102,23 +103,72 @@ export function useReadingMotion(root: RefObject<HTMLElement | null>, enabled: b
     }
     const locationObserver = new IntersectionObserver(watchPosition);
     window.addEventListener("scroll",watchPosition,{passive:true});
-    // A jump from the film to the last page spans thousands of pixels. Cross
-    // between the two rendered spreads without flying past the intervening text.
+    // One scroll write and one animation. A native hash navigation followed by
+    // a second browser scroll used to invalidate the camera mid-transition.
+    let linkMotion: Animation | undefined;
+    function land(hash:string,animate:boolean) {
+      const dest=resolveSection(hash);
+      if(!dest)return;
+      linkMotion?.cancel();
+      const inset=dest.id==="factory"?0:page!.querySelector("header")?.offsetHeight||0;
+      const distance=dest.getBoundingClientRect().top-inset;
+      window.scrollTo({top:Math.round(scrollY+distance),behavior:"instant"});
+      dest.dispatchEvent(new Event("folio-jump",{bubbles:true}));
+      window.dispatchEvent(new Event("folio-project"));
+      indicate();
+      if(!animate || preference.matches || Math.abs(distance)<48) return;
+      const plane=dest.querySelector<HTMLElement>("[data-plane]")??dest;
+      // A shallow lens move keeps the incoming page opaque from the first paint.
+      linkMotion=plane.animate([
+        {transform:"translate3d(0,"+(Math.sign(distance)*24)+"px,0) scale(1.018)"},
+        {transform:"none"}
+      ],{duration:480,easing:"cubic-bezier(.17,.81,.21,1)"});
+    }
     function jump(event:MouseEvent) {
       if (event.defaultPrevented || event.button || event.ctrlKey || event.shiftKey ||
-          event.altKey || event.metaKey || preference.matches || !document.startViewTransition) return;
-      const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
-      const dest = anchor?.hash && document.getElementById(anchor.hash.slice(1));
-      if (!anchor || !dest || anchor.target || !dest.matches("section,footer,article") ||
-          Math.abs(dest.getBoundingClientRect().top - 66) < innerHeight * .7) return;
+          event.altKey || event.metaKey) return;
+      const anchor=event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const raw=anchor?.getAttribute("href");
+      if (!anchor || !raw || anchor.hasAttribute("target") || anchor.hasAttribute("download") ||
+          anchor.closest("#practice nav, dialog")) return;
+      const dest=new URL(raw,location.href);
+      if(dest.origin!==location.origin || !isFolio(dest.pathname) || !dest.hash || !resolveSection(dest.hash))return;
       event.preventDefault();
-      document.startViewTransition(() => {
-        if (location.hash !== anchor.hash) location.hash = anchor.hash;
-        dest.scrollIntoView({block:"start",behavior:"instant"});
-        dest.dispatchEvent(new Event("folio-jump",{bubbles:true}));
-        indicate();
-      });
+      if(raw.startsWith("#")){
+        dest.searchParams.delete("shot");
+        dest.searchParams.delete("from");
+      }
+      dest.pathname=location.pathname;
+      if(dest.href!==location.href) history.pushState({...history.state,folioJump:true},"",dest);
+      land(dest.hash,true);
     }
+    function destination(event:Event){
+      const {href,replace}=(event as CustomEvent<{href:string;replace:boolean}>).detail;
+      const to=new URL(href,location.href);
+      if(to.origin!==location.origin || !isFolio(to.pathname) || !resolveSection(to.hash))return;
+      const state={...history.state,folioJump:true};
+      delete state.projectOverlay;
+      if(replace)history.replaceState(state,"",to);
+      else if(to.href!==location.href)history.pushState(state,"",to);
+      window.dispatchEvent(new Event("folio-language"));
+      window.dispatchEvent(new Event("folio-station"));
+      land(to.hash,true);
+      const target=resolveSection(to.hash);
+      if(target && !target.matches("a,button,input,[tabindex]")){
+        target.tabIndex=-1;
+        target.addEventListener("blur",()=>target.removeAttribute("tabindex"),{once:true});
+      }
+      target?.focus({preventScroll:true});
+    }
+    function back(){
+      if(isFolio(location.pathname) && location.hash && !document.querySelector("dialog[open]")) {
+        land(location.hash,false);
+      }
+    }
+    function stopLens(){linkMotion?.cancel();}
+    page.addEventListener("folio-travel",stopLens);
+    window.addEventListener("popstate",back);
+    window.addEventListener("folio-destination",destination);
     page.addEventListener("click",jump);
     if (nav.length) sections.forEach(section => locationObserver.observe(section));
     return () => {
@@ -126,6 +176,10 @@ export function useReadingMotion(root: RefObject<HTMLElement | null>, enabled: b
       observer.disconnect();
       locationObserver.disconnect();
       page.removeEventListener("click",jump);
+      page.removeEventListener("folio-travel",stopLens);
+      window.removeEventListener("popstate",back);
+      window.removeEventListener("folio-destination",destination);
+      linkMotion?.cancel();
       window.removeEventListener("scroll",watchPosition);
       cancelAnimationFrame(positionFrame);
       page.removeEventListener("focusin", focused);

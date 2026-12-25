@@ -1,5 +1,7 @@
 "use client";
 
+import {ProjectLink} from "./ProjectRoom";
+
 import Image from "next/image";
 import { ArrowUpRight, Maximize2 } from "lucide-react";
 import { useId, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -171,6 +173,8 @@ export function WorkIndex({ english, selected, onSelect, onOpenNotice, profile }
                   </dl>
                   <p>{entry.detail[lang]}</p>
                   <div className={styles.actions}>
+                    <ProjectLink id={entry.id} lang={lang}/>
+                    <a href={"/case-studies?lang="+lang}>{english ? "Case studies" : "现场案例"} <ArrowUpRight size={15} aria-hidden="true" /></a>
                     {entry.id === "notice-workbench" && onOpenNotice && (
                       <button type="button" onClick={onOpenNotice}>{english ? "View a sample notice" : "查看样例通知单"}</button>
                     )}

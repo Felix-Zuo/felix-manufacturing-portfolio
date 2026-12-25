@@ -1,3 +1,4 @@
+import { resolveSection } from "./folioDestinations";
 import { studioCamera } from "./StudioCamera";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { bindChapterInputs } from "./chapterInputs";
@@ -18,11 +19,12 @@ function initialTarget() {
     const career=document.querySelector<HTMLElement>('[data-career="'+position+'"]');
     if(career)return career;
   }
-  return document.getElementById(hash);
+  return resolveSection(hash);
 }
 
 export function useChapterMotion(ref: RefObject<HTMLElement | null>, enabled: boolean, guided: boolean) {
   const saved=useRef<Bookmark|null>(null);
+  const history=useRef(new WeakSet<HTMLElement>());
   useLayoutEffect(() => {
     const page = ref.current;
     if (!page || !enabled) return;
@@ -34,7 +36,7 @@ export function useChapterMotion(ref: RefObject<HTMLElement | null>, enabled: bo
       const resume=saved.current;
       saved.current=null;
       if (!preference.matches) {
-        const unmount=mount(page!,guided,resume);
+        const unmount=mount(page!,guided,resume,history.current);
         detach=()=>{saved.current=unmount();};
       } else {
         const target=resume?.plane??initialTarget();
@@ -52,10 +54,11 @@ export function useChapterMotion(ref: RefObject<HTMLElement | null>, enabled: bo
   }, [ref, enabled, guided]);
 }
 
-function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
+function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visited:WeakSet<HTMLElement>) {
   type Way = -1|1;
   type Spot = {y:number; offset:number; plane:HTMLElement; stage?:Stage};
-  type Journey = {a:Spot;b:Spot;camera:ReturnType<typeof studioCamera>|null; dir:Way; cursor:number; last:number; speed:number; duration:number; anchor:number; overlap:number; reveal:boolean};
+  type Follower = {stage:Stage; start:number; end:number};
+  type Journey = {a:Spot;b:Spot;followers:Follower[];camera:ReturnType<typeof studioCamera>|null; dir:Way; cursor:number; last:number; speed:number; duration:number; anchor:number; overlap:number; reveal:boolean};
   const factory=page.querySelector<HTMLElement>("#factory")!;
   let stages:Stage[]=[], spots:Spot[]=[], mast=66;
   let journey:Journey|null=null;
@@ -128,7 +131,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
       const stage=stages.find(s=>s.el===showing!.stage.el);
       if(stage) showing.stage=stage;else showing=null;
     }
-    if(keep)restore(keep);
+    if(keep && (guided || resized || languageChanged || arrival))restore(keep);
     const current=new Set<Element>([page,...stages.map(s=>s.el),...spots.map(s=>s.plane)]);
     for(const node of observed) if(!current.has(node)){resize.unobserve(node);observed.delete(node);}
     for(const node of current) if(!observed.has(node)){resize.observe(node);observed.add(node);}
@@ -154,36 +157,56 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
     showing={stage,start:now-elapsed,duration};
     paint(stage,ease(elapsed/duration));phase("play");request();
   }
+  function restPose(stage:Stage,y:number){
+    if(visited.has(stage.el))return 1;
+    const stop=stage.el.hasAttribute("data-chapter-stop");
+    const distance=(stage.end-stage.start)*(guided && stop ? .62 : 1);
+    return clamp((y-stage.start)/distance);
+  }
   function sync(y:number) {
     lastY=y;
     for(const stage of stages) {
       if(showing?.stage===stage)continue;
       // If the scrollbar, a link or keyboard focus bypasses the camera, the
       // content must already be legible before it reaches the masthead.
-      const distance=(stage.end-stage.start)*(guided && stage.el.hasAttribute("data-chapter-stop") ? .62 : 1);
-      paint(stage,(y-stage.start)/distance);
+      const p=restPose(stage,y);
+      const atStop=guided && stage.el.hasAttribute("data-chapter-stop");
+      if((atStop && Math.abs(y-stage.end)<4) || (!atStop && p===1 && y<stage.end+innerHeight*.65))
+        visited.add(stage.el);
+      paint(stage,p);
     }
     if(previous && previous.disabled!==(y<=2)) previous.disabled=y<=2;
     if(next && next.disabled!==(y>=limit-2)) next.disabled=y>=limit-2;
   }
   function cancel(){
     const active=journey;
+    if(showing)visited.add(showing.stage.el);
     journey=null;showing=null;queued=0;
     active?.camera?.dispose();
     phase("rest");request();
+  }
+  function access(spot:Spot,on:boolean){
+    if(spot.plane.hasAttribute("data-landed")!==on) spot.plane.toggleAttribute("data-landed",on);
   }
   function draw(now:number) {
     frame=0;
     if(dirty&&!journey)measure();
     const j=journey;
     if(j){
-      if(!dirty&&Math.abs(scrollY-j.anchor)>5){cancel();return;}
+      if(!dirty&&Math.abs(scrollY-j.anchor)>5){cancel();sync(scrollY);return;}
       const dt=Math.max(0,Math.min(54,now-j.last));
       j.last=now;
       j.cursor=clamp(j.cursor+j.dir*dt*j.speed/j.duration);
       const p=ease(j.cursor);
       if(j.camera){
         j.camera.draw(p);
+        for(const {stage,start,end} of j.followers) {
+          const k=ease(clamp((p-.1)/.88));
+          paint(stage,start+(end-start)*k);
+        }
+        page.dispatchEvent(new CustomEvent("folio-camera",{detail:j.a.y+(j.b.y-j.a.y)*p}));
+        access(j.a,p<.09);
+        access(j.b,p>.91);
       }else{
         // Short movement inside an oversized spread only.
         window.scrollTo({top:j.a.y+(j.b.y-j.a.y)*p,behavior:"instant"});
@@ -201,7 +224,10 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
       if(dirty)measure(arrival);
       else if(j.dir===-1 && j.camera)window.scrollTo({top:arrival.y,behavior:"instant"});
       const play=j.dir===1 && j.reveal && spots.find(s=>s.plane===arrival.plane)?.stage;
-      if(play)present(play,overlap,now);
+      if(play){
+        visited.add(play.el);
+        present(play,overlap,now);
+      }
       if(queued) {
         const dir=queued;queued=0;
         sync(scrollY);
@@ -215,7 +241,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
       else{
         const t=clamp((now-start)/duration);
         paint(stage,ease(t));
-        if(t>=1)showing=null;else request();
+        if(t>=1){visited.add(stage.el);showing=null;}else request();
       }
     }
     phase(showing?"play":"rest");
@@ -230,7 +256,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
       }else{
         // Buffer one explicit follow-through, never the inertial wheel tail.
         queued=direction;
-        journey.speed=1.62;
+        journey.speed=1.32;
       }
       request();return true;
     }
@@ -250,15 +276,21 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
     const cross=a.plane!==b.plane;
     // The local animation never locks the next gesture. Its current pose is
     // retained during departure, so interrupted shots do not pop to the end.
+    if(showing) visited.add(showing.stage.el);
     showing=null;queued=0;
     releaseLayer();
     const tag=b.plane.dataset.plane||b.plane.id;
     const duration= !cross ? Math.min(500,220+Math.abs(b.y-a.y)*.45):
       a.plane===factory?1160:tag==="hub-specimen"?1230:tag==="shipping"?1160:
       ["work","practice","experience","profile","judgment","study","offhours","contact"].includes(tag)?970:860;
-    const reveal=cross && direction===1 && !!dest.stage;
+    const reveal=cross && direction===1 && !!dest.stage && !visited.has(dest.stage.el);
+    if(cross && !reveal && dest.stage) {
+      visited.add(dest.stage.el);
+      paint(dest.stage,1);
+    }
     const overlap=reveal && dest.stage && tag!=="hub-specimen"
-      ? Math.min(duration*(tag==="shipping" ? .26 : .48),durationOf(dest.stage)*.2) : 0;
+      ? tag==="profile"?Math.min(duration*.96,durationOf(dest.stage)*.7)
+        :Math.min(duration*(tag==="shipping" ? .26 : .48),durationOf(dest.stage)*.2) : 0;
     if(reveal && dest.stage)paint(dest.stage,0);
     if(reveal && ["judgment","study","offhours","contact"].includes(tag)){
       // Retain the incoming surface through its local motion, then release
@@ -267,10 +299,21 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
       arriving.dataset.arriving="";
     }
     phase("travel");
-    if(cross)window.scrollTo({top:b.y,behavior:"instant"});
+    if(cross) {
+      page.dispatchEvent(new Event("folio-travel"));
+      window.scrollTo({top:b.y,behavior:"instant"});
+    }
+    // Nested labels, samples and evidence used to jump to their final
+    // transforms on disposal. Carry them through the same camera timeline.
+    const followers = !cross ? [] : stages.flatMap(stage=>{
+      if (stage.el.hasAttribute("data-chapter-stop") || !b.plane.contains(stage.el))return [];
+      const start=direction===1 ? Math.max(0,stage.last/10000) : restPose(stage,a.y);
+      const end=restPose(stage,b.y);
+      return start===end ? [] : [{stage,start,end}];
+    });
     const camera=cross?studioCamera(page,a.plane,b.plane,mast,a.offset,b.offset):null;
     camera?.draw(direction===1?0:1);
-    journey={a,b,camera,dir:direction,cursor:direction===1?0:1,last:performance.now(),speed:1,duration,anchor:scrollY,overlap,reveal};
+    journey={a,b,camera,followers,dir:direction,cursor:direction===1?0:1,last:performance.now(),speed:1,duration,anchor:scrollY,overlap,reveal};
     request();return true;
   }
   function settleLink(){
@@ -322,8 +365,12 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null) {
     const landing=guided && target && spots.find(s=>s.stage && target.contains(s.plane));
     if(landing && landing.stage){
       window.scrollTo({top:landing.y,behavior:"instant"});
-      present(landing.stage,0,performance.now());
-    } else target?.scrollIntoView({behavior:"instant"});
+      visited.add(landing.stage.el);
+      paint(landing.stage,1);
+    } else if(target) {
+      const top=target.getBoundingClientRect().top+scrollY-mast;
+      window.scrollTo({top,behavior:"instant"});
+    }
   }
   draw(performance.now());
   return ()=>{

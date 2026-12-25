@@ -90,3 +90,24 @@
   .book[data-chapters-guided] [id="shipping"] {padding-block:12px;}
   .book[data-chapters-guided] [id="shipping"] h2 {font-size:7svh;}
 }
+.book[data-lens] [data-camera-plane][data-landed]{pointer-events:auto;}
+.book[data-chapters-guided] [data-plane]{overflow-anchor:none}
+
+/* A laptop's browser chrome can take nearly 150px off a 16:9 panel.
+   Prioritise complete spreads over a second stop for a thin strip of text. */
+@media (min-width:960px) and (max-height:720px) {
+  .book[data-chapters-guided] [id="practice"] > div {max-width:min(1420px,178svh);}
+  .book[data-chapters-guided] [id="work"] > div {max-width:min(1420px,176svh);}
+  .book[data-chapters-guided] [id="work"] > div > div:first-child {padding-bottom:2.4svh;}
+  .book[data-chapters-guided] [id="work"] h2 {font-size:clamp(42px,8.5svh,65px);}
+  .book[data-chapters-guided] [id="profile"] [data-motion-stage="profile-aperture"] {min-height:46svh;padding-block:2svh;}
+  .book[data-chapters-guided] [id="profile"] [data-motion-stage="profile-evidence"] li {padding-block:4px;}
+  .book[data-chapters-guided] [id="profile-name"]:lang(en) {font-size:min(8vw,15svh);}
+}
+
+@media (min-width:960px) and (max-height:690px) {
+  .book[data-chapters-guided] [id="erp"] [data-motion-stage="erp-order"] {padding-block:11px;}
+  .book[data-chapters-guided] [id="shipping"] > div > div:first-child {margin-bottom:9px;}
+  .book[data-chapters-guided] [id="work"] {padding-block:14px;}
+  .book[data-chapters-guided] [id="judgment"] {padding-block:10px;}
+}

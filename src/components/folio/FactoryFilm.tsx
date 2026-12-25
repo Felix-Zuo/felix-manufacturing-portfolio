@@ -4,14 +4,15 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { AmbientReel } from "./AmbientReel";
 import { Entrance, entranceBase } from "./Entrance";
-import { BufferedReel, type ReelPhase } from "./BufferedReel";
+import type { ReelPhase } from "./BufferedReel";
+import { FlightReel } from "./FlightReel";
 import { conserveData, movieURL } from "./clipBuffer";
 import { useFactoryGestures } from "./useFactoryGestures";
+import { projectPath } from "./projectCatalog";
 import { folioName, workStatus } from "./folioIdentity";
 import styles from "./FactoryFilm.module.css";
 
 const media = "/portfolio/folio/factory-film-75/";
-const editorial = "/portfolio/folio/chapters-75/";
 const ambient = "/portfolio/folio/at-rest-75/";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const still = (index: number) => media + "stop-" + index + ".webp";
@@ -38,6 +39,19 @@ const surfaces = [
   "522,311 1252,271 1238,662 546,757",
   "590,353 1125,311 1117,600 607,671",
 ];
+const exhibits=["","takt-simulator","","erp","six-sigma-study"];
+// Short registration marks follow the real perspective of each monitor.
+const corners=surfaces.map(points=>{
+  if(!points)return "";
+  const p=points.split(" ").map(pair=>pair.split(",").map(Number));
+  return p.map(([x,y],i)=>{
+    const towards=(j:number)=>{
+      const dx=p[j][0]-x,dy=p[j][1]-y,unit=32/Math.hypot(dx,dy);
+      return (x+dx*unit).toFixed(1)+","+(y+dy*unit).toFixed(1);
+    };
+    return "M"+towards((i+3)%4)+" L"+x+","+y+" "+towards((i+1)%4);
+  }).join(" ");
+});
 type Move = { from: number; to: number; destination: number; file: string };
 
 function subscribeStation(callback: () => void) {
@@ -48,7 +62,7 @@ function subscribeStation(callback: () => void) {
 // The server sends the same entrance plate to everyone. Read local preferences
 // and the bookmark after hydration, before requesting any moving image.
 function arrivalAllowed() {
-  return !conserveData() && !reduced() && (!location.hash || location.hash === "#factory");
+  return !conserveData() && !reduced() && !location.hash && !new URLSearchParams(location.search).has("exhibit");
 }
 function subscribeArrival(notify: () => void) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -104,9 +118,8 @@ function CameraReel({ move, standby, english, paused, onPhase }: {
   const [src] = useState(() => movieURL(media, move.file.replace(".mp4", "")));
   return <div className={styles.playback} inert={standby} aria-hidden={standby}
     data-travel={standby ? "standby" : "active"} style={standby ? { visibility:"hidden" } : undefined}>
-    <BufferedReel src={src} poster={still(move.from)} end={still(move.to)}
-      english={english} alt={english ? "A travelling camera inside the bearing plant" : "镜头穿过轮毂轴承工厂"}
-      play prepare suspended={standby || paused} onPhase={phase=>onPhase(move.file,phase)} />
+    <FlightReel src={src} poster={still(move.from)} english={english}
+      standby={standby} paused={paused} onPhase={phase=>onPhase(move.file,phase)} />
   </div>;
 }
 
@@ -124,7 +137,7 @@ function useCameraDrive(stage: RefObject<HTMLElement | null>, drive: RefObject<{
         const smooth = speed + (target - speed) * (1 - Math.exp(-dt / (speed < target ? 165 : 295)));
         drive.current.speed = Math.abs(smooth - target) < .004 ? target : smooth;
         // Avoid flooding a hardware decoder with tiny playback-rate changes.
-        const rate = Math.round(drive.current.speed * 50) / 50;
+        const rate = Math.round(drive.current.speed * 16) / 16;
         if (video.playbackRate !== rate) video.playbackRate = rate;
         if (marker && video.duration) marker.style.transform = "scaleX(" + video.currentTime / video.duration + ")";
       }
@@ -149,7 +162,7 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
   const [inView, setInView] = useState(false);
   const [ambientOn, setAmbientOn] = useState(true);
   const [arrivalDone, setArrivalDone] = useState(false);
-  const [throughHub, setThroughHub] = useState(false);
+  const [playingFile, setPlayingFile] = useState("");
   const [inside, setInside] = useState(false);
   const arriving = useRef(false);
   const requestedStop = useRef<number | null>(null);
@@ -157,12 +170,14 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
   const first = station === 0;
   const last = station === stations.length - 1;
   const allowArrival = first && canIntroduce && !arrivalDone && !motion && !prefersStill && ambientOn;
-  const showArrival = allowArrival && !!lang && inView;
+  const showArrival = allowArrival && !!lang;
+  const warming = !lang && allowArrival && inView;
   const drive = useRef({speed:1,target:1});
   useCameraDrive(stage, drive, showArrival || (!!motion && !paused), motion?.file);
 
   const run = useCallback((next: Move | null) => {
     active.current = next;
+    setPlayingFile("");
     setMotion(next);
     pausedMove.current = false;
     setPaused(false);
@@ -252,6 +267,7 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
   const phaseChanged = useCallback((file: string, phase: ReelPhase) => {
     const current = active.current;
     if (!current || current.file !== file) return;
+    if (phase === "playing") setPlayingFile(file);
     if (phase === "blocked" || phase === "error") { stop(); return; }
     if (phase !== "ended") return;
     const leave = current.to === stations.length - 1 && current.destination === stations.length;
@@ -296,7 +312,8 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
   // Prioritize the opening clip on a cold visit. Start priming the next shot
   // after the camera reaches the shop instead of competing for bandwidth.
   const standby = lang && (!allowArrival || inside) && inView && !prefersStill && !reduced() && !conserveData()
-    ? motion ? continuation(motion) : leg(station, stations[next] ? next : station-heading)
+    ? motion ? (motion.file===playingFile || motion.destination!==motion.to ? continuation(motion) : null)
+      : leg(station, stations[next] ? next : station-heading)
     : null;
   useEffect(() => {
     if (!motion || paused || (motion.destination - motion.to) * (motion.to - motion.from) >= 0) return;
@@ -339,18 +356,17 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
 
   const current = stations[station];
   const projectUrl = ["#erp", "#work", "/cinematic-lab/folio/notice?lang=" + (lang ?? "en") + "&station=handover", "#erp", "#practice"][station];
+  const screen=exhibits[station];
   const projectLabel = [
     ["View projects", "看项目"], ["Explore the simulator", "查看节拍仿真"], ["Open the notice workbench", "打开制单工作台"],
     ["Explore the factory ERP", "查看工厂 ERP"], ["Explore independent work", "查看独立作品"],
   ][station][english ? 0 : 1];
   const onSurface = () => { if (station === 1) onProject(0); };
   const ambience = station === 0 ? "intro-0" : station === 1 ? "move-0" : null;
-  const approach = throughHub && allowArrival && !inside;
-  const arrivalPoster = throughHub ? entranceBase+"cover.webp" : editorial+"intro-0-start.webp";
+  const approach = allowArrival && !inside;
   function enter(language: "en" | "zh") {
     const start = arrivalAllowed() && first && !arrivalDone;
     arriving.current = start;
-    setThroughHub(start);
     choose(language);
   }
   const atRest = !allowArrival && !motion && !!ambience;
@@ -362,34 +378,33 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
     setAmbientOn(value => !value);
   };
 
-  if (!lang) return (
-    <section id="factory" ref={stage} className={styles.stage} data-welcome="true" data-stop={station} data-moving="false" aria-label="Felix Z">
-      <Entrance onChoose={enter}/>
-    </section>
-  );
   return (
     <section id="factory" ref={stage} className={styles.stage} data-stop={station} data-moving={!!motion}
-      data-passage={approach || undefined} data-welcome="false" aria-label={english ? "Inside the bearing plant" : "轮毂轴承车间"}>
+      data-passage={lang && approach || undefined} data-welcome={!lang} aria-label={!lang?"Felix Z":english ? "Inside the bearing plant" : "轮毂轴承车间"}>
       <div className={styles.frame}>
-        {stations.map((s, i) => (i === station || (lang && (Math.abs(i - station) === 1 || i === motion?.to))) &&
+        {lang && stations.map((s, i) => (i === station || (lang && (Math.abs(i - station) === 1 || i === motion?.to))) &&
           /* eslint-disable-next-line @next/next/no-img-element */
           <img key={s.id} className={i === station ? styles.visible : undefined} src={still(i)}
             width="1920" height="1080" alt="" draggable={false} fetchPriority={i === station ? "high" : "low"} />)}
-        {showArrival && <div className={styles.playback} data-arrival="" onTimeUpdateCapture={e=>{
+        {(showArrival || warming) && <div className={styles.playback} style={warming?{visibility:"hidden"}:undefined} data-arrival="" onTimeUpdateCapture={e=>{
           if (approach && e.target instanceof HTMLVideoElement && e.target.currentTime >= 1.91) setInside(true);
         }}>
-          <BufferedReel src={movieURL(throughHub ? entranceBase : editorial,"intro-0")} poster={arrivalPoster} end={still(0)}
-            english={english} alt={english ? "Inside the bearing plant" : "轮毂轴承车间"} play onPhase={arrivalPhase}/>
+          <FlightReel src={movieURL(entranceBase,"intro-0")} poster={entranceBase+"cover.webp"}
+            standby={!lang} english={english} onPhase={arrivalPhase}/>
         </div>}
-        {atRest && <AmbientReel src={ambient + ambience + ".mp4"} active={ambientOn && inView && !prefersStill} />}
+        {lang && atRest && <AmbientReel src={ambient + ambience + ".mp4"} active={ambientOn && inView && !prefersStill} />}
         {[motion,standby].map((move,i) => move && <CameraReel key={move.file} move={move}
           standby={i===1} english={english} paused={paused} onPhase={phaseChanged} />)}
         {lang && station > 0 && !motion && <svg className={styles.hotspots} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-          <a href={projectUrl} data-surface aria-label={english ? "Open " + current.en + " from the scene" : "从场景中打开" + current.zh} onClick={onSurface}>
-            <polygon points={surfaces[station]} vectorEffect="non-scaling-stroke" />
+          <a href={screen?projectPath(screen,lang):projectUrl} data-surface="" data-project-room={screen||undefined}
+            aria-haspopup={screen?"dialog":undefined}
+            aria-label={screen ? (english ? "Try "+current.en : "交互演示 · "+current.zh) : projectLabel}>
+            <polygon points={surfaces[station]} vectorEffect="non-scaling-stroke"/>
+            <path d={corners[station]} vectorEffect="non-scaling-stroke" fill="none" pointerEvents="none"/>
           </a>
         </svg>}
       </div>
+      {!lang ? <Entrance onChoose={enter}/> : <>
       <div className={styles.shade} aria-hidden="true" />
       <div className={styles.copy} inert={!!motion}>
         {first ? <h1 className={styles.name} translate="no" lang={english ? "en" : "zh-CN"}>{folioName[lang ?? "en"]}</h1> :
@@ -432,6 +447,7 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
           </div>
         </div>
       </div>}
+      </>}
     </section>
   );
 }

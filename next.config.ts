@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   turbopack: { root: process.cwd() },
   allowedDevOrigins: ["127.0.0.1"],
+  async redirects() {
+    return [
+      {source:"/one-shot",destination:"/",permanent:false},
+      {source:"/cinematic-lab",destination:"/",permanent:false},
+      {source:"/cinematic-lab/quality",destination:"/#study",permanent:false},
+    ];
+  },
   async headers() {
     return [
       {

@@ -12,35 +12,20 @@ Do not turn the site into a pure software engineering portfolio, pure AI portfol
 
 ## Current Implementation
 
-The current implementation is a static Next.js App Router portfolio with a scroll-directed
-cinematic homepage and static case-study detail routes:
+The public site runs on the Next.js App Router. The implementation notes below the case studies are a history of earlier designs.
 
-- Home page
-- Impact metrics
-- Full-cycle manufacturing project map
-- Three featured case studies
-- Portfolio Lab
-- Methodology section
-- About section
-- Resume/contact CTA
-- Confidentiality note
-- Case study detail pages
+- `/` and `/cinematic-lab/folio` share `src/components/folio/Folio.tsx`. The entrance offers English and Chinese. A link carrying `?lang=en` or `?lang=zh` goes straight to its destination.
+- `FactoryFilm` uses pre-rendered clips. `FlightReel` promotes one standby video to the live camera and pauses under a dialog. Preserve native byte ranges, poster alignment, mirrored frame positions, and a usable still when playback fails.
+- The 15 destinations in `SceneIndex` cover the camera tour and the reading chapters. `useChapterMotion` owns the stops, `StudioCamera` owns the joins, and `useReadingMotion` owns hash links. Keep the free scroll and reduced motion paths usable independently. Restore the exact camera pose and section on return.
+- `/projects` and `/projects/[id]` use `ProjectRoom` and the nine entries in `projectCatalog.ts`. Each project has an interactive example built from synthetic data. The same URLs open inside a dialog on the home page and render independently on a direct visit.
+- `/case-studies` and `/case-studies/[slug]` use `FieldNotes`. The three case details link to the relevant projects. `/cinematic-lab/folio/notice` opens the standalone notice. Previous chapter aliases are in `folioDestinations.ts`, and old tour paths redirect in `next.config.ts`.
+- Public evidence belongs in `public/evidence`. Keep personal source documents, real operational exports and non-public links out of every public asset and example.
 
-Content is kept in structured `src/data` files so narrative and design can be improved without rewriting core components.
+### Checks for changes to the public site
 
-Current architecture:
+Run `npm ci`, `npm run lint` and `npm run build`. The development and build scripts pack the existing WebP frames into two progressive .frames files. Keep the individual originals available as a fallback. The generated files are ignored by Git.
 
-- `src/app/page.tsx`: homepage assembly.
-- `src/app/case-studies/[slug]/page.tsx`: static case-study detail route.
-- `src/app/not-found.tsx`: invalid route fallback.
-- `src/components/CinematicBackdrop.tsx`: one persistent Three.js/R3F world, camera path,
-  project nodes, rail pulses, and bullet-time time scaling.
-- `src/components/CinematicScene.tsx`: accessible HTML scene wrapper with sticky desktop
-  timing, scroll-linked entry/hold/exit transforms, and static mobile/reduced-motion fallback.
-- `src/components/CinematicCaseStudy.tsx`: reusable full-frame case-study composition.
-- `src/components`: reusable metric, portfolio, methodology, CTA, reveal, screenshot, and workflow components.
-- `src/data`: profile, metrics, case studies, portfolio projects, methodology, and navigation.
-- `public/evidence`: public-safe screenshots copied from local public showcase repositories.
+Start the production build with `npm start` and run `python src/tools/verify-folio.py` with Python Playwright and Chromium installed. Set `ORIGIN` to test a different host or `BROWSER_CHANNEL` to use a locally installed browser. Check factory playback and return navigation, both languages, project examples, the case pages and the final contact links. Also exercise slow and missing media on a local build.
 
 ## Key Case Studies
 

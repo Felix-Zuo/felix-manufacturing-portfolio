@@ -285,3 +285,11 @@
   :global([data-chapters-guided]) .globalPage .priorList .cardFace {padding-block:8px;}
   :global([data-chapters-guided]) .globalPage [data-motion-stage="market-atlas"] {margin-top:2svh;padding-top:2svh;}
 }
+
+@media (min-width:960px) and (max-height:840px) {
+  :global([data-chapters-guided]) .orbit img {max-height:min(54svh,530px);}
+  :global([data-chapters-guided]) .front {padding-block:2.4svh;row-gap:2.4svh;}
+  :global([data-chapters-guided]) .globalPage .priorList {margin-top:1.2svh;column-gap:2vw;}
+  :global([data-chapters-guided]) .globalPage .priorList .cardName {font-size:clamp(20px,3svh,26px);}
+  :global([data-chapters-guided]) .globalPage .priorList .cardFace {gap:10px;padding-inline:5px;}
+}

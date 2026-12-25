@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { conserveData, movieURL, playbackSource, readClip } from "./clipBuffer";
+import { conserveData, movieURL, playbackSource } from "./clipBuffer";
 
 export const chapterBase = "/portfolio/folio/chapters-75/";
 type Mode = "waiting" | "loading" | "playing" | "paused" | "ended" | "static" | "error";
@@ -21,11 +21,13 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
     const data = matchMedia("(prefers-reduced-data: reduce)");
     const network = (navigator as Navigator & {connection?: EventTarget}).connection;
     let visible = false, nearby = false, userPaused = false, finished = false, failed = false, disposed = false;
-    let objectURL = "";
+    let loaded = false;
+    let reveal = 0;
     let transfer: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const permitted = () => !motion.matches && !data.matches && !conserveData();
-    const mayPlay = () => visible && !document.hidden && permitted() && !userPaused && !finished && !failed && !disposed;
+    const covered = () => document.hidden || !!document.querySelector("dialog[open]");
+    const mayPlay = () => visible && !covered() && permitted() && !userPaused && !finished && !failed && !disposed;
     const clearTransfer = () => {
       clearTimeout(timer);
       timer = undefined;
@@ -34,11 +36,11 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
     };
     const detach = () => {
       video.pause();
-      if (objectURL) {
+      if (reveal)video.cancelVideoFrameCallback(reveal);
+      if (loaded) {
         video.removeAttribute("src");
         video.load();
-        URL.revokeObjectURL(objectURL);
-        objectURL = "";
+        loaded = false;
       }
     };
     const error = () => {
@@ -66,11 +68,9 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
         const candidate = small ? base + "mobile/" + clip + ".mp4" : movieURL(base, clip);
         const chosen = await playbackSource(candidate);
         if (controller.signal.aborted || disposed) return;
-        const blob = await readClip(chosen, controller.signal);
-        if (controller.signal.aborted || disposed) return;
-        objectURL = URL.createObjectURL(blob);
+        loaded = true;
         video.preload = "auto";
-        video.src = objectURL;
+        video.src = chosen;
         play();
       } catch { if (!controller.signal.aborted && !disposed) error(); }
       finally { if (transfer === controller) transfer = undefined; }
@@ -81,14 +81,14 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
         setMode("static"); setShowVideo(false);
         return;
       }
-      if ((!visible && !nearby) || document.hidden) {
+      if ((!visible && !nearby) || covered()) {
         if (transfer) setMode("waiting");
         clearTransfer(); video.pause();
         return;
       }
       if (!visible) video.pause();
       if (failed || finished || userPaused || disposed) return;
-      if (objectURL) {
+      if (loaded) {
         if (visible && video.paused) play();
       } else if (!transfer && visible) {
         // A direct jump should not wait for the background preload delay.
@@ -98,18 +98,24 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
         // Give fast native scrollbar drags a chance to skip distant clips.
         timer = setTimeout(() => {
           timer = undefined;
-          if (nearby && permitted() && !disposed && !document.hidden) void load();
+          if (nearby && permitted() && !disposed && !covered()) void load();
         }, 120);
       }
     };
-    const playing = () => { setMode("playing"); setShowVideo(true); };
+    const playing = () => {
+      const show=()=>{if(!disposed && !failed && loaded && !finished){setMode("playing");setShowVideo(true);}};
+      if(video.requestVideoFrameCallback){
+        if(reveal)video.cancelVideoFrameCallback(reveal);
+        reveal=video.requestVideoFrameCallback(show);
+      }else show();
+    };
     const paused = () => {
-      if (objectURL && permitted() && !finished && !failed && !disposed) setMode("paused");
+      if (loaded && permitted() && !finished && !failed && !disposed) setMode("paused");
     };
     const ended = () => { finished = true; setMode("ended"); };
     toggle.current = () => {
       if (!permitted() || disposed) return;
-      if (objectURL && !video.paused) {
+      if (loaded && !video.paused) {
         userPaused = true;
         video.pause();
       } else {
@@ -135,6 +141,7 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
     video.addEventListener("ended", ended);
     video.addEventListener("error", error);
     document.addEventListener("visibilitychange", sync);
+    window.addEventListener("folio-overlay",sync);
     motion.addEventListener("change", sync);
     data.addEventListener("change", sync);
     network?.addEventListener("change", sync);
@@ -143,6 +150,7 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
       toggle.current = () => {};
       watch?.disconnect(); ahead?.disconnect(); clearTransfer();
       document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("folio-overlay",sync);
       motion.removeEventListener("change", sync);
       data.removeEventListener("change", sync);
       network?.removeEventListener("change", sync);

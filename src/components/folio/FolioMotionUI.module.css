@@ -3,7 +3,7 @@
   flex: none;
   align-items: center;
   gap: 5px;
-  margin-inline: 2px auto;
+  margin-inline: 2px 6px;
   padding-inline-start: 15px;
   border-inline-start: 1px solid var(--folio-rule);
   color: var(--folio-accent);

@@ -16,7 +16,11 @@ function snapshot(): Locale {
 }
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const locale = useSyncExternalStore(subscribe, snapshot, () => "en" as Locale);
-  useEffect(() => { document.documentElement.lang = locale === "zh" ? "zh-CN" : "en"; }, [locale]);
+  useEffect(() => {
+    const explicit = new URLSearchParams(location.search).get("lang");
+    const language = explicit==="en" || explicit==="zh" ? explicit : locale;
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+  }, [locale]);
   const setLocale = (value: Locale) => {
     fallbackLocale = value;
     try { localStorage.setItem("felix-language-v2", value); } catch { /* Keep the in-memory selection when storage is unavailable. */ }

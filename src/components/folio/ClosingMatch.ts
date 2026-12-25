@@ -68,21 +68,21 @@ export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, he
   const interests = "[data-offhours] > :last-child, [data-inline-film] > :last-child, [data-playing] > :not(button)";
 
   if (pair === "experience/judgment") {
-    // Lift the print from the timeline and turn it over, matching its back
-    // to the paperwork. Both faces use the same centre and apparent height.
+    // Slide the sheet out from under the photograph like a document in a
+    // folder. The print stays in frame until the paper has covered its centre.
     const leave = extras(from, "h2, h2 + p, [data-career]");
     const enter = extras(to, notes);
     const h = Math.min(height * .68, width * .43);
     return cut(t => {
-      const s = 1 - ramp(t, 0, .515), d = ramp(t, .475, 1);
-      const x = mix(a.x, b.x, t), y = cy * .95 + (a.y - cy * .95) * s + (b.y - cy * .95) * d;
-      const swing = Math.sin(Math.PI * t);
-      const yaw = 180 * ramp(t, .1, .9);
-      const pose = (r: typeof a, turn: number, size: number) =>
-        `${shift(x - r.x, y - r.y)} perspective(2200px) rotateZ(${-8*swing}deg) rotateY(${turn}deg) scale(${size})`;
-      one.style.transform = pose(a, -yaw, mix(h / a.h, 1, s));
-      two.style.transform = pose(b, 180 - yaw, mix(h / b.h, 1, d));
-      to.style.opacity = String(ramp(t, .465, .535));
+      const lift=ramp(t,0,.53),settle=ramp(t,.48,1),swing=Math.sin(Math.PI*t);
+      const x=mix(a.x,cx-width*.08,lift)-width*.18*settle;
+      const y=mix(a.y,cy-height*.065,lift)+height*.12*settle;
+      one.style.transform=`${shift(x-a.x,y-a.y)} perspective(1900px) rotateZ(${-9*lift}deg) rotateY(${-14*swing}deg) scale(${mix(1,h/a.h,lift)})`;
+      one.style.opacity=String(1-ramp(t,.42,.8));
+      const dx=(cx-b.x+width*.065)*(1-settle)+width*.28*(1-ramp(t,.12,.61));
+      const dy=(cy-b.y+height*.038)*(1-settle)+height*.25*(1-ramp(t,.17,.58));
+      two.style.transform=`${shift(dx,dy)} perspective(1900px) rotateZ(${10*(1-settle)}deg) rotateX(${-16*swing}deg) scale(${mix(h/b.h,1,settle)})`;
+      to.style.opacity=String(ramp(t,.085,.44));
       leave(ramp(t, 0, .45), 55, -76);
       enter(1 - ramp(t, .53, 1), -65, 35);
     });
@@ -149,21 +149,24 @@ export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, he
   one.style.transformOrigin = `${a.w / 2 + focal.x - a.x}px ${originA + focal.y - a.y}px`;
   // Carry the unshaded steel teeth through the opening. The footer's own
   // exposure takes over as the camera passes through the bore.
+  const edge = Math.hypot(width,height);
   const rim = document.createElement("div");
   rim.setAttribute("aria-hidden","true");
-  rim.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:-1;background:center/cover url("/portfolio/folio/entry-75/spline.webp")';
-  to.insertBefore(rim, two.nextSibling);
+  rim.style.cssText=`position:fixed;left:0;top:${top}px;width:${edge}px;height:${edge}px;z-index:4;pointer-events:none;contain:paint;will-change:transform;transform-origin:center;border-radius:50%;background:#0c0b0b center/cover url("/portfolio/folio/entry-75/spline.webp")`;
+  document.body.append(rim);
   restore.push(() => rim.remove());
   return cut(t => {
     const align = ramp(t, 0, .76);
     const x = mix(focal.x, cx, align), y = mix(focal.y, cy, align);
     const open = ramp(t, .12, .93);
-    const radius = Math.hypot(cx,cy) * 1.01 * open;
+    const scale=.12+.94*open;
     one.style.transform = `${shift(x - focal.x, y - focal.y)} scale(${1 + .74 * align}) rotate(${-5 * align}deg)`;
     two.style.transform = `${shift(x - b.x, y - b.y)} scale(${1 + .26*(1-t)}) rotate(${(1-t)*-16}deg)`;
-    rim.style.transform = `${shift(x - b.x, y - b.y)} scale(${Math.min(1, radius / (.49*b.h))}) rotate(${(1-open)*-40}deg)`;
-    rim.style.opacity = String(1 - ramp(t, .45, .76));
-    to.style.clipPath = `circle(${radius}px at ${x}px ${y}px)`;
+    // Grow a single rounded texture on the compositor. Keep the interactive
+    // contact page flat instead of re-clipping the full live DOM every tick.
+    rim.style.transform = `${shift(x-edge*.5,y-edge*.5)} scale(${scale}) rotate(${(1-open)*-32}deg)`;
+    rim.style.opacity = String(ramp(t,.12,.31)*(1-ramp(t,.68,.87)));
+    to.style.opacity=String(ramp(t,.60,.73));
     leave(ramp(t, 0, .56), 58, -10);
     enter(1 - ramp(t, .46, 1), 0, 65);
   });

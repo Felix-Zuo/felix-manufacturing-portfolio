@@ -34,20 +34,25 @@ export function AmbientReel({ src, active }: Props) {
       objectURL = undefined;
     };
 
-    const allowed = () => !document.hidden && !motion.matches && !data.matches && !conserveData();
+    const permitted = () => !motion.matches && !data.matches && !conserveData();
+    const allowed = () => !document.hidden && !document.querySelector("dialog[open]");
     const synchronize = () => {
+      if (!permitted()) { stop();return; }
       if (!allowed()) {
-        stop();
+        video.pause();
         return;
       }
-      if (request) return;
+      if (request) {
+        if(objectURL && video.paused)void video.play().catch(()=>{});
+        return;
+      }
       const controller = new AbortController();
       request = controller;
 
       void (async () => {
         try {
           const candidate = await playbackSource(src);
-          if (controller.signal.aborted || !allowed()) return;
+          if (controller.signal.aborted) return;
           // movieURL covers portrait devices and cached decoder preferences,
           // including a new delivery directory such as at-rest-75.
           const parts = /^(.*\/)([^/?]+)\.mp4(\?[^#]*)?$/.exec(candidate);
@@ -55,11 +60,14 @@ export function AmbientReel({ src, active }: Props) {
             ? movieURL(parts[1], parts[2]) + (parts[3] ?? "")
             : candidate;
           const blob = await readClip(file, controller.signal);
-          if (controller.signal.aborted || !allowed()) return;
+          if (controller.signal.aborted) return;
           objectURL = URL.createObjectURL(blob);
           video.src = objectURL;
-          await video.play();
-        } catch {
+          // A first download can finish while hidden. Keep it ready for the
+          // next visibility event instead of abandoning a pending request.
+          if(allowed())await video.play();
+        } catch (e) {
+          if(e instanceof DOMException && e.name==="AbortError" && !allowed())return;
           // The fully rendered end frame remains on screen on decode or policy failure.
           if (!controller.signal.aborted) stop();
         }
@@ -74,6 +82,7 @@ export function AmbientReel({ src, active }: Props) {
     data.addEventListener("change", synchronize);
     network?.addEventListener("change", synchronize);
     document.addEventListener("visibilitychange", synchronize);
+    window.addEventListener("folio-overlay",synchronize);
     video.addEventListener("playing", visible);
     video.addEventListener("error", stop);
     synchronize();
@@ -82,6 +91,7 @@ export function AmbientReel({ src, active }: Props) {
       data.removeEventListener("change", synchronize);
       network?.removeEventListener("change", synchronize);
       document.removeEventListener("visibilitychange", synchronize);
+      window.removeEventListener("folio-overlay",synchronize);
       video.removeEventListener("playing", visible);
       video.removeEventListener("error", stop);
       stop();

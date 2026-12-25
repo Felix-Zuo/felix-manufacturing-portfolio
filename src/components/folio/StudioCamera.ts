@@ -1,3 +1,4 @@
+import { framePlayer } from "./hubFrames";
 import { closingMatch } from "./ClosingMatch";
 import { portMatch } from "./PortMatch";
 
@@ -60,80 +61,58 @@ function monitor(root:HTMLElement,room:HTMLElement,spread:HTMLElement,top:number
   };
 }
 
-const orbitUrl=(frame:number)=>"/portfolio/folio/hub-orbit/hub-"+String(frame).padStart(3,"0")+".webp";
 // The two product photographs have the same optical axis at the join.
 // Move a single transparent plate independently of the typography.
 function orbit(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|null {
   const src=a.querySelector<HTMLImageElement>("[data-orbit] img");
-  const dest=b.querySelector<HTMLCanvasElement>("canvas");
+  const dest=b.querySelector<HTMLElement>("[data-hub-plate]");
   if (!src || !dest) return null;
   const box=src.parentElement!.getBoundingClientRect(), last=dest.getBoundingClientRect();
   if (box.bottom<top || last.top>top+h) return null;
   const width=Math.min(box.width,box.height*1.25), endWidth=Math.min(last.width,last.height*1.25);
   const startX=box.left+box.width/2,startY=box.top+box.height/2;
   const endX=last.left+last.width/2,endY=last.top+last.height/2;
-  const canvas=document.createElement("canvas");
-  canvas.width=1120;canvas.height=896;
-  const ctx=canvas.getContext("2d");
-  if (!ctx || !src.naturalWidth) return null;
-  const sizes=`width:${width}px;height:${width*.8}px;`;
-  canvas.style.cssText="pointer-events:none;position:fixed;left:0;top:0;z-index:4;transform-origin:center;"+sizes;
-  canvas.setAttribute("aria-hidden","true");
-  document.body.append(canvas);
-  ctx.drawImage(src,0,0,1120,896);
-  src.style.visibility=dest.style.visibility="hidden";
-  const cache=new Map<number,HTMLImageElement>(), inflight=new Set<number>();
-  let disposed=false, target=-1, shown=0, dir=1;
-  function paint(n:number) {
-    if (disposed || Math.abs(n-target)>=Math.abs(shown-target)) return;
-    const im=cache.get(n);
-    if (!im) return;
-    ctx!.clearRect(0,0,1120,896);
-    ctx!.drawImage(im,0,0);
-    shown=n;
-  }
-  function warm() {
-    if (disposed) return;
-    for(const step of [0,1,2,3,4,6,8,10]) {
-      if(inflight.size>=5) break;
-      const n=target+dir*step;
-      if(n<0||n>90||inflight.has(n)||cache.has(n)) continue;
-      inflight.add(n);
-      const image=new Image();
-      image.src=orbitUrl(n);
-      image.decode().then(()=>{
-        inflight.delete(n);
-        if(disposed) return;
-        cache.set(n,image);
-        paint(n);
-        for(const i of cache.keys()) if(Math.abs(i-target)>11) cache.delete(i);
-        warm();
-      }).catch(()=>inflight.delete(n));
-    }
-  }
+  if (!src.naturalWidth || width<1 || endWidth<1) return null;
+  const plate=document.createElement("div");
+  plate.style.cssText="pointer-events:none;contain:strict;position:fixed;left:0;top:0;z-index:4;transform-origin:center;will-change:transform;width:"+width+"px;height:"+width*.8+"px";
+  plate.setAttribute("aria-hidden","true");
+  plate.style.background="url("+src.src+") center / contain no-repeat";
+  document.body.append(plate);
+  const shape=Number(dest.closest("figure")?.dataset.frame)||0;
+  const split=1-.42*(shape/75);
+  let angle:ReturnType<typeof framePlayer> | undefined;
+  // On a return trip the hub might be partly or fully open. Carry that pose
+  // back to its assembled state before resuming the turn around the spindle.
+  let pieces:ReturnType<typeof framePlayer> | undefined;
   return {
     draw(t) {
-      const n=Math.round(t*90);
-      if(n!==target) {
-        dir=(target===-1 ? t>.5 : n<target) ? -1:1;
-        if(target===-1 && dir===-1) {ctx!.clearRect(0,0,1120,896);ctx!.drawImage(dest,0,0);shown=90;}
-        target=n;paint(n);warm();
+      if (t<=split || !shape) {
+        pieces?.dispose();
+        pieces=undefined;
+        angle??=framePlayer(plate,"orbit");
+        angle.move(Math.round(t/split*90));
+      } else {
+        angle?.dispose();
+        angle=undefined;
+        pieces??=framePlayer(plate,"motion");
+        pieces.move(Math.round(shape*(t-split)/(1-split)));
       }
       const arc=Math.sin(Math.PI*t);
       const x=mix(startX,endX,t)-arc*w*.15-width*.5, y=mix(startY,endY,t)-width*.4;
       const scale=mix(1.08,endWidth/width,t)+.38*arc;
-      canvas.style.transform=`translate3d(${x}px,${y}px,0) rotate(${-8*(1-t)}deg) scale(${scale})`;
+      plate.style.transform=`translate3d(${x}px,${y}px,0) rotate(${-8*(1-t)}deg) scale(${scale})`;
       a.style.transform=`translate3d(${-w*.19*t}px,0,0)`;
       a.style.opacity=String(1-band(t,.08,.53));
       b.style.transform=pivot(endX,endY-top,`scale(${1.12-.12*t}) translateX(${(1-t)*w*.15}px)`);
       b.style.opacity=String(band(t,.32,.70));
-      canvas.style.opacity=String(1-band(t,.88,1));
-      dest.style.visibility=t>.88?"visible":"hidden";
-      dest.style.opacity=String(band(t,.88,1));
+      if(plate.childElementCount>0 && plate.style.background)plate.style.background="";
+      const carrying=(plate.childElementCount>0 || t<.8) && t>.001 && t<.999;
+      src.style.visibility=dest.style.visibility=carrying?"hidden":"visible";
+      plate.style.visibility=carrying?"visible":"hidden";
     },
     dispose() {
-      disposed=true;cache.clear();canvas.remove();
-      src.style.visibility=dest.style.visibility=dest.style.opacity="";
+      angle?.dispose();pieces?.dispose();plate.remove();
+      src.style.visibility=dest.style.visibility="";
     }
   };
 }
@@ -160,7 +139,7 @@ function carry(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
   if(Math.min(u.w,v.w)<180||Math.min(u.h,v.h)<110)return null;
   const turn=b.id==="practice", print=b.id==="experience", index=b.id==="profile";
   const midX=w*(index ? .685 : print ? .54 : .5),midY=h*(index ? .42 : .5);
-  const magnify=turn ? 1.05 : index ? 1.25 : print ? .74 : 1.66;
+  const magnify=index ? 1.25 : print ? .74 : 1.6;
   const joinW=Math.max(u.w,v.w)*magnify;
   const joinH=Math.min(h*1.15,joinW*.59);
   // Preserve image aspect on both sides. Only the framing rectangle changes.
@@ -174,15 +153,41 @@ function carry(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
     'article > :first-child, nav, h2'
   )) : [];
   const save = titles.map(el=>el.style.opacity);
+  const incomingTitles=index?Array.from(b.querySelectorAll<HTMLElement>(
+    '[data-motion-stage="profile-aperture"] > :first-child,[data-inline-film] > :last-child,[data-motion-stage="profile-evidence"]'
+  )):[];
+  const after=incomingTitles.map(el=>el.style.opacity);
   const windowAt=(r:typeof u,p:number,height:number)=>`inset(${(r.y-r.h*.5)*p}px ${(w-r.x-r.w*.5)*p}px ${(height-r.y-r.h*.5)*p}px ${(r.x-r.w*.5)*p}px round ${p*6}px)`;
+  if(turn) {
+    // The right side of the monitor and the left side of the next page share
+    // a spine. At mid-turn both faces occupy real screen area, never two edges.
+    const width=Math.min(w*.78,Math.max(u.w,v.w)*1.12);
+    const spine=(x:number,y:number,r:typeof u,angle:number,side:number,amount:number)=>{
+      const scale=mix(1,Math.min(width/r.w,h*.83/r.h),amount);
+      return `translate3d(${x}px,${y}px,0) perspective(${w*1.76}px) rotateY(${angle}deg) scale(${scale}) translate3d(${-r.x-side*r.w/2}px,${-r.y}px,0)`;
+    };
+    return {draw(t){
+      const fold=band(t,0,.46), unfold=1-band(t,.54,1);
+      const x=mix(mix(u.x+u.w/2,w*.5,fold),v.x-v.w/2,1-unfold);
+      const y=mix(mix(u.y,h*.5,fold),v.y,1-unfold);
+      const turn=88*band(t,.015,.985);
+      a.style.transform=spine(x,y,u,-turn,1,fold);
+      b.style.transform=spine(x,y,v,88-turn,-1,unfold);
+      a.style.clipPath=windowAt(u,band(t,0,.26),oldHeight);
+      b.style.clipPath=windowAt(v,1-band(t,.74,1),newHeight);
+      a.style.opacity=String(1-band(t,.68,.85));
+      b.style.opacity=String(band(t,.15,.32));
+    },dispose(){}};
+  }
   if(print) {a.style.zIndex="3";b.style.zIndex="2";}
   return {draw(t){
     const left=band(t,0,.63),right=1-band(t,.36,1);
     const curve=Math.sin(Math.PI*t);
     const roll=index?-9:print?12:4;
     titles.forEach(node=>{node.style.opacity=String(1-band(t,0,.26));});
-    a.style.transform=pose(u,left,turn?Math.min(88,176*t):curve*roll);
-    b.style.transform=pose(v,right,turn?-Math.min(88,176*(1-t)):curve*roll);
+    incomingTitles.forEach(node=>{node.style.opacity=String(band(t,.68,.97));});
+    a.style.transform=pose(u,left,curve*roll);
+    b.style.transform=pose(v,right,curve*roll);
     if(print) {
       // The plant seen behind the portrait becomes a print in the timeline.
       b.style.opacity=String(band(t,0,.35));
@@ -190,12 +195,14 @@ function carry(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
       a.style.opacity=String(1-band(t,.43,.77));
     } else {
       const iris=1-band(t,.45,.99);
-      if(turn)a.style.clipPath=windowAt(u,band(t,0,.52),oldHeight);
       b.style.clipPath=windowAt(v,iris,newHeight);
-      b.style.opacity=String(turn?band(t,.45,.51):band(t,.31,.55));
-      a.style.opacity=String(1-(turn?band(t,.49,.55):band(t,.6,.93)));
+      b.style.opacity=String(index?band(t,.32,.44):band(t,.31,.55));
+      a.style.opacity=String(1-band(t,.6,.93));
     }
-  },dispose(){ titles.forEach((node,i)=>{node.style.opacity=save[i];}); }};
+  },dispose(){
+    titles.forEach((node,i)=>{node.style.opacity=save[i];});
+    incomingTitles.forEach((node,i)=>{node.style.opacity=after[i];});
+  }};
 }
 
 function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move {
@@ -206,7 +213,7 @@ function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move {
     return box && box.height && box.top<top+h && box.bottom>top ?
       [box.left+box.width/2,Math.min(h*.78,Math.max(h*.22,box.top-top+box.height/2))]:[w*fx,h*fy];
   };
-  const [x,y]= id==="market-atlas"?focus("canvas",.73,.48):
+  const [x,y]= id==="market-atlas"?focus("[data-hub-plate]",.73,.48):
     id==="work"?focus("[data-chart-camera]",.39,.5):
     id==="profile"?focus('[data-motion-stage="project-sample"]',.69,.46):
     id==="experience"?focus('[data-inline-film]',.68,.4):[cx,cy];
@@ -265,6 +272,7 @@ export function studioCamera(root:HTMLElement,from:HTMLElement,to:HTMLElement,to
     delete root.dataset.lens;
     for(const [i,plane] of planes.entries()) {
       delete plane.dataset.cameraPlane;
+      delete plane.dataset.landed;
       for(const [prop,value] of before[i]) plane.style.setProperty(prop,value);
     }
   }};

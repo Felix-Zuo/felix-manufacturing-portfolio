@@ -46,10 +46,10 @@ export const currentPrograms: CustomerProgram[] = [
 export const priorPrograms: CustomerProgram[] = [
   {
     id: "steering",
-    name: copy("韩国转向系统项目", "Korean steering program"),
+    name: copy("韩国转向系统项目", "Steering systems"),
     application: copy("汽车转向系统", "Automotive steering"),
     product: copy("转向器轴承", "Steering gear bearings"),
-    route: copy("经韩国零部件厂配套整车厂", "Supplied through a Korean components manufacturer"),
+    route: copy("经韩国零部件厂配套整车厂", "Via a Korean supplier"),
     brief: copy("这是我此前跟进的汽车零部件项目。转向器轴承经韩国零部件厂配套给整车厂。", "This was one of my earlier automotive programs. The steering gear bearings reached the automaker through a Korean supplier."),
   },
   {

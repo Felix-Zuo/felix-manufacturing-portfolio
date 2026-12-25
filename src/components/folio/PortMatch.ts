@@ -44,6 +44,23 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
   // after this transition was initialized. Read its SVG transform without
   // forcing layout or accidentally measuring our own parent transform.
   const seaLens: Lens = {x: 0, y: 0, rotation: -12.29, scale: 1};
+  // A live 10x SVG with its grid, type and controls can reach 16,000 px
+  // across. During the close-up only move the original terminal photograph.
+  const gate=document.createElement("div");
+  gate.style.cssText=`position:fixed;pointer-events:none;contain:strict;overflow:hidden;left:0;top:${top}px;width:${width}px;height:${height}px;z-index:4;`;
+  gate.setAttribute("aria-hidden","true");
+  const photo=new Image();
+  photo.alt="";
+  photo.src=chart.querySelector("image")!.getAttribute("href")!;
+  photo.style.cssText=`position:absolute;top:0;left:0;display:block;width:${sea.width}px;height:${sea.height}px;transform-origin:0 0;will-change:transform;`;
+  const macro=new Image();
+  macro.alt="";
+  macro.src="/portfolio/folio/materials-desk.webp";
+  macro.style.cssText=`position:absolute;top:0;left:0;display:block;width:${1122*nativeScale}px;height:${1402*nativeScale}px;max-width:none;transform-origin:0 0;will-change:transform;`;
+  const benchOrigin=`translate3d(${deskLens.x-960.25*nativeScale}px,${deskLens.y-550.75*nativeScale}px,0)`;
+  gate.append(macro,photo);
+  document.body.append(gate);
+  let registration="";
   let cameraState: string | undefined;
   function focusCrane(group: SVGGElement) {
     const state = group.getAttribute("transform") || "";
@@ -55,6 +72,7 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
     seaLens.x = sea.left + sea.width * (m.e / 1000 + m.a * 1209.75 / 1672);
     seaLens.y = sea.top - top + sea.height * (m.f / 562.5 + m.d * 353 / 941);
     seaLens.scale = magnification / (.66311 * sea.width * m.a / 1672);
+    registration=`translate3d(${sea.left+sea.width*m.e/1000}px,${sea.top-top+sea.height*m.f/562.5}px,0) scale(${m.a},${m.d})`;
   }
   // Only the clean aerial plate should be in the close-up. The interactive
   // route, labels and clock reappear on the pull-back, at their original scale.
@@ -86,14 +104,27 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
       const release = ease(t, 0, .34);
       folder.style.transform = `translate3d(${-92 * release}%,${14 * release}%,0) rotate(${-1 - 9 * release}deg)`;
       const blend = ease(t, .425, .575);
-      desk.style.opacity = blend === 1 ? "0" : "1";
-      desk.style.transform = fly(deskLens, ease(t, 0, .475), t);
-      voyage.style.opacity = String(blend);
-      voyage.style.transform = fly(seaLens, 1 - ease(t, .523, 1), t);
+      const approach=fly(deskLens,ease(t,0,.475),t);
+      const macroReady=macro.complete && macro.naturalWidth>0;
+      const detail=macroReady?ease(t,.325,.385):0;
+      macro.style.opacity=String(blend===1?0:detail);
+      if(detail && blend<1)macro.style.transform=approach+" "+benchOrigin;
+      const pastDesk=detail===1 || blend===1;
+      desk.style.opacity=pastDesk?"0":"1";
+      desk.style.transform=pastDesk?"none":approach;
+      const pose=fly(seaLens, 1 - ease(t,.523,1),t);
+      const closeup=photo.complete && photo.naturalWidth>0;
+      const revealChart=closeup?ease(t,.697,.731):blend;
+      const revealPhoto=closeup?blend*(1-ease(t,.732,.772)):0;
+      photo.style.opacity=String(revealPhoto);
+      if(revealPhoto>0)photo.style.transform=pose+" "+registration;
+      voyage.style.opacity=String(revealChart);
+      voyage.style.transform = revealChart>0?pose:"none";
       const reveal = ease(t, .75, .97);
       hud.forEach((el, i) => { el.style.opacity = reveal === 1 ? saved[i].opacity : String(reveal); });
     },
     dispose() {
+      gate.remove();
       folder.style.transform = paper;
       hud.forEach((el, i) => { Object.assign(el.style, saved[i]); });
     },

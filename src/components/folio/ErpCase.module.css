@@ -286,3 +286,35 @@
   :global([data-chapters-guided]) .copy {padding-block:4svh;}
   :global([data-chapters-guided]) .copy h2 {font-size:clamp(52px,min(6vw,10svh),110px);}
 }
+.copy a[data-project-room]{margin-bottom:1.1rem}
+.copy .access:has(+a){margin-bottom:14px}
+
+@media (min-width:960px) and (max-height:800px) {
+  :global([data-chapters-guided]) .copy {padding-block:2svh;}
+  :global([data-chapters-guided]) .copy h2 {font-size:clamp(46px,8svh,64px);margin-bottom:2svh;}
+  .copy .access:has(+a) {line-height:1.46;margin:8px 0 10px;}
+  .copy a[data-project-room] {margin-bottom:12px;}
+  .copy .lead {margin-bottom:12px;line-height:1.14;font-size:clamp(24px,4.2svh,32px);}
+  .picker,.workflows {margin-top:2svh;}
+  .folder .fig {padding-block:clamp(13px,2svh,16px);}
+  .heading {padding-bottom:8px;}
+  .planLine {padding-block:7px;}
+  .part {margin-block:8px;}
+  .result {margin-block:8px;}
+  .folder .heading h3 {font-size:clamp(29px,5svh,39px);}
+  .result strong {font-size:clamp(32px,5.6svh,44px);}
+}
+
+@media (min-width:960px) and (max-height:690px) {
+  .balance th,.balance td {padding-block:3px;}
+  .folder .fig {padding-block:11px;}
+  .copy {font-size:15px;}
+  .copy .access:has(+a) {font-size:14px;margin-block:6px;}
+  .copy .lead {margin-block:8px;}
+  .views {margin-bottom:12px;}
+  .picker legend {margin-bottom:5px;}
+  .picker label span {padding-block:6px;}
+  .workflows {margin-top:9px;}
+  .countCard,.waiting {padding:9px;}
+  .cardTray li {min-height:91px;}
+}

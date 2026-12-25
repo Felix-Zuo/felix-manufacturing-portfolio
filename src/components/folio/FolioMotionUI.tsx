@@ -13,9 +13,8 @@ function trackReading(root: HTMLElement, meter: HTMLElement, readout: HTMLElemen
   let distance = 1;
   let frame = 0;
   let previous = -1;
-  function draw() {
-    frame = 0;
-    const value = Math.round(100 * Math.max(0, Math.min(1, (window.scrollY - start) / distance)));
+  function paint(y:number) {
+    const value = Math.round(100 * Math.max(0, Math.min(1, (y - start) / distance)));
     if (value === previous) return;
     previous = value;
     mast!.style.setProperty("--folio-reading-fraction", String(value / 100));
@@ -23,8 +22,14 @@ function trackReading(root: HTMLElement, meter: HTMLElement, readout: HTMLElemen
     meter.setAttribute("aria-valuenow", String(value));
     readout.textContent = String(value).padStart(2, "0") + "%";
   }
+  function camera(event:Event){
+    paint((event as CustomEvent<number>).detail);
+  }
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (!frame) frame = requestAnimationFrame(()=>{
+      frame=0;
+      if(!root.dataset.lens)paint(window.scrollY);
+    });
   }
   function measure() {
     start = firstSection!.getBoundingClientRect().top + window.scrollY - mast!.offsetHeight;
@@ -33,6 +38,8 @@ function trackReading(root: HTMLElement, meter: HTMLElement, readout: HTMLElemen
   }
 
   const resize = new ResizeObserver(measure);
+  root.addEventListener("folio-camera",camera);
+  root.addEventListener("folio-jump",schedule);
   resize.observe(root);
   resize.observe(mast);
   window.addEventListener("scroll", schedule, {passive: true});
@@ -41,6 +48,8 @@ function trackReading(root: HTMLElement, meter: HTMLElement, readout: HTMLElemen
   return () => {
     cancelAnimationFrame(frame);
     resize.disconnect();
+    root.removeEventListener("folio-camera",camera);
+    root.removeEventListener("folio-jump",schedule);
     mast!.style.removeProperty("--folio-reading-fraction");
     window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", measure);

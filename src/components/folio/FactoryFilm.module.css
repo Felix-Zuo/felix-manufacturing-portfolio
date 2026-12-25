@@ -20,7 +20,14 @@
 .hotspots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hotspots a { pointer-events: all; cursor: pointer; }
 .hotspots polygon { fill: transparent; stroke: transparent; stroke-width: 2; }
-.hotspots a:hover polygon, .hotspots a:focus-visible polygon { stroke: #f8dbc3; fill: rgb(251 226 197 / 10%); }
+.hotspots a path{stroke:#ffb687;stroke-width:2;opacity:.58;stroke-linecap:round}
+.hotspots a:is(:hover,:focus-visible) polygon {stroke:#ffd2b2;fill:rgb(251 226 197 / 10%)}
+.hotspots a:is(:hover,:focus-visible) path {opacity:1;stroke:#ff8748}
+@media(prefers-reduced-motion:no-preference){
+  .hotspots a polygon{transition:fill .25s,stroke .25s}
+  .hotspots a path{transition:stroke .26s,opacity .23s;animation:register .65s ease-out backwards}
+  @keyframes register{from{opacity:0}55%{opacity:1}}
+}
 .shade { pointer-events: none; background:
   linear-gradient(0deg,rgb(28 23 21 / 73%),transparent 24%,transparent 84%,rgb(27 22 19 / 26%)); }
 .shade::before { position: absolute; inset: 0; content: ""; opacity: 1;

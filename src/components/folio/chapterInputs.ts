@@ -43,7 +43,7 @@ export function bindChapterInputs(root: HTMLElement, step: (direction: Direction
     // wheel detent is accepted at the normal interval, even after a fling.
     const packet = force >= Math.max(520,innerHeight*.65) && previous >= 520;
     const quiet = packet ? 420 : 136;
-    const detent = force>=42 && force<=160 && previous>=520 && gap>155;
+    const detent = force>=36 && force<=210 && gap>135 && (previous>=520 || force>=previous*.83);
     if (dir!==wheelDir || (gap>quiet && !tail) || (!packet && renewed) || detent) {
       claimed=false;accumulated=0;peak=0;
     }
@@ -84,7 +84,10 @@ export function bindChapterInputs(root: HTMLElement, step: (direction: Direction
   }
   function pointer(e: PointerEvent) {
     // Direct focus, native scrollbar dragging and form interaction take precedence.
-    if (e.target instanceof Element && e.target.closest("[data-chapter-step]")) return;
+    if (excluded(e.target) || (e.target instanceof Element && e.target.closest("[data-chapter-step]"))) return;
+    // Clicking a control on the incoming page should not rush its animation
+    // to the end. Only cancel travel for an explicit change of destination.
+    if (root.dataset.chapterPhase!=="travel" && e.clientX<document.documentElement.clientWidth) return;
     if (e.clientX >= document.documentElement.clientWidth || (e.target instanceof Element &&
       e.target.closest('a,button,summary,'+editable))) cancel();
   }

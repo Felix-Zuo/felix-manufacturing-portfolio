@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, X } from "lucide-react";
 import type { CustomerProgram } from "./customerProgramData";
 import type { Locale } from "./guidedShots";
 import styles from "./CustomerPrograms.module.css";
+import {navigatePortfolio} from "./useFolioDialog";
 
 export type OpenProgram = (id: string, opener: HTMLButtonElement) => void;
 
@@ -115,9 +116,10 @@ export function ProgramDetail({ program, current, lang, opener, onDone }: {
     }
     function restoreFocus() {
       if (jumpToMethods) {
-        const target = document.getElementById("program-management");
-        target?.focus({preventScroll:true});
-        target?.scrollIntoView({behavior:"instant",block:"start"});
+        const dest=new URL(location.href);
+        dest.hash="methods";
+        dest.searchParams.delete("shot");
+        requestAnimationFrame(()=>navigatePortfolio(dest.href));
       } else if (opener.isConnected) {
         const original = opener.closest('[aria-hidden="true"]')
           ? [...document.querySelectorAll<HTMLButtonElement>('button[data-program-id]')].find(btn => btn.dataset.programId === program.id && !btn.closest('[aria-hidden="true"]'))
@@ -155,6 +157,7 @@ export function ProgramDetail({ program, current, lang, opener, onDone }: {
     html.style.scrollbarGutter = "stable";
     html.style.overflow = "hidden";
     node.showModal();
+    window.dispatchEvent(new Event("folio-overlay"));
     node.querySelector<HTMLButtonElement>("[data-close]")!.focus({preventScroll:true});
     const start = source.getBoundingClientRect();
     if (!noMotion()) {
@@ -217,6 +220,7 @@ export function ProgramDetail({ program, current, lang, opener, onDone }: {
       if (node.open) node.close();
       html.style.overflow = overflow;
       html.style.scrollbarGutter = scrollbarGutter;
+      window.dispatchEvent(new Event("folio-overlay"));
       if (!exiting) restoreFocus();
     };
   }, [opener,onDone,program.id]);

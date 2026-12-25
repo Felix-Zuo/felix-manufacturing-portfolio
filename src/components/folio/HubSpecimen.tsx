@@ -3,9 +3,9 @@
 import { useEffect, useRef } from "react";
 import type { Locale } from "./guidedShots";
 import styles from "./HubSpecimen.module.css";
+import {primeOrbit,framePlayer} from "./hubFrames";
 
 const last = 75;
-const frameUrl = (n:number) => "/portfolio/folio/hub-motion/hub-" + String(n).padStart(3,"0") + ".webp";
 const bound = (n:number) => Math.max(0, Math.min(last, Math.round(n)));
 
 export function HubSpecimen({lang}:{lang:Locale}) {
@@ -16,52 +16,20 @@ export function HubSpecimen({lang}:{lang:Locale}) {
     const figure = root.current!;
     const stage = figure.closest<HTMLElement>("[data-motion-stage]")!;
     const range = figure.querySelector("input")!;
-    const canvas = figure.querySelector("canvas")!;
-    const context = canvas.getContext("2d");
+    const plate = figure.querySelector<HTMLElement>("[data-hub-plate]")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const cache = new Map<number,HTMLImageElement>();
-    const loading = new Set<number>();
-    let target = 0, rendered = -1, direction = 1, manual = false, active = false, disposed = false;
-    let raf = 0, drag: {start:number; frame:number; span:number; id:number} | null = null;
+    let player:ReturnType<typeof framePlayer> | null=null;
+    let target=0, manual=false, active=false;
+    let raf=0, drag:{start:number; frame:number; span:number; id:number}|null=null;
 
-    function draw(index:number) {
-      const image = cache.get(index);
-      if (!context || !image || rendered === index) return;
-      context.clearRect(0,0,canvas.width,canvas.height);
-      context.drawImage(image,0,0,canvas.width,canvas.height);
-      figure.dataset.frame = String(index);
-      rendered = index;
-    }
-
-    // Decode a short moving window. A complete sequence would occupy ~290 MiB on a phone.
-    function warm() {
-      if (disposed || !active) return;
-      const ahead = [0,1,2,3,5,7,-1,-2];
-      for (const offset of ahead) {
-        if (loading.size >= 4) break;
-        const index = bound(target + offset * direction);
-        if (loading.has(index) || cache.has(index)) continue;
-        loading.add(index);
-        const image = new Image();
-        image.src = frameUrl(index);
-        image.decode().then(() => {
-          loading.delete(index);
-          if (!active || disposed) return;
-          cache.set(index,image);
-          if (rendered < 0 || Math.abs(target-index) < Math.abs(target-rendered)) draw(index);
-          for (const key of cache.keys()) if (Math.abs(target-key) > 7) cache.delete(key);
-          warm();
-        }).catch(() => { loading.delete(index); });
-      }
-    }
     function move(value:number) {
-      const i = bound(value);
-      if (target !== i) direction = Math.sign(i-target);
-      target = i;
-      range.value = String(i);
-      figure.style.setProperty("--split", String(i / last));
-      draw(i);
-      warm();
+      const i=bound(value);
+      if(target===i && player)return;
+      target=i;
+      range.value=String(i);
+      figure.style.setProperty("--split",String(i/last));
+      player??=framePlayer(plate,"motion",n=>{figure.dataset.frame=String(n);});
+      player.move(i);
     }
     function follow() {
       if (!active || manual) return;
@@ -73,15 +41,19 @@ export function HubSpecimen({lang}:{lang:Locale}) {
       active = entry.isIntersecting;
       if (active) {
         track.observe(stage,{attributes:true,attributeFilter:["style"]});
-        follow();
-        warm();
+        if(manual)move(target);else follow();
       } else {
         track.disconnect();
-        cache.clear();
+        player?.dispose();player=null;
         cancelAnimationFrame(raf);
       }
     },{rootMargin:"680px 0px"});
     observer.observe(figure);
+    const intro=figure.closest("#programs")?.querySelector("[data-orbit]");
+    const prep=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){primeOrbit();prep.disconnect();}
+    },{rootMargin:"0px"});
+    if(intro)prep.observe(intro);
 
     function takeOver() {
       manual = true;
@@ -104,8 +76,8 @@ export function HubSpecimen({lang}:{lang:Locale}) {
     function down(e:PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
       takeOver();
-      drag = {start:e.clientX,frame:target,span:canvas.clientWidth*.55,id:e.pointerId};
-      canvas.setPointerCapture(e.pointerId);
+      drag = {start:e.clientX,frame:target,span:plate.clientWidth*.55,id:e.pointerId};
+      plate.setPointerCapture(e.pointerId);
     }
     function slide(e:PointerEvent) {
       if (!drag || drag.id !== e.pointerId) return;
@@ -114,20 +86,20 @@ export function HubSpecimen({lang}:{lang:Locale}) {
     function up(e:PointerEvent) {
       if (drag?.id === e.pointerId) drag = null;
     }
-    canvas.addEventListener("pointerdown",down);
-    canvas.addEventListener("pointermove",slide);
-    canvas.addEventListener("lostpointercapture",up);
+    plate.addEventListener("pointerdown",down);
+    plate.addEventListener("pointermove",slide);
+    plate.addEventListener("lostpointercapture",up);
     range.addEventListener("input",scrub);
     figure.addEventListener("click",toggle);
     return () => {
-      disposed = true;
       observer.disconnect();
+      prep.disconnect();
       track.disconnect();
       cancelAnimationFrame(raf);
-      cache.clear();
-      canvas.removeEventListener("pointerdown",down);
-      canvas.removeEventListener("pointermove",slide);
-      canvas.removeEventListener("lostpointercapture",up);
+      player?.dispose();
+      plate.removeEventListener("pointerdown",down);
+      plate.removeEventListener("pointermove",slide);
+      plate.removeEventListener("lostpointercapture",up);
       range.removeEventListener("input",scrub);
       figure.removeEventListener("click",toggle);
     };
@@ -136,7 +108,7 @@ export function HubSpecimen({lang}:{lang:Locale}) {
   return <figure ref={root} className={styles.figure} data-reading-static="">
     <figcaption>{english ? "Gen 3 wheel hub unit" : "第三代轮毂轴承单元"}</figcaption>
     <div className={styles.view}>
-      <canvas width="1120" height="896" aria-hidden="true" />
+      <div data-hub-plate="" aria-hidden="true" />
     </div>
     <div className={styles.dial}>
       <button type="button" value="0">{english ? "Assemble" : "合拢"}</button>

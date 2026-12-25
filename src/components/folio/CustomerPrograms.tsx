@@ -65,7 +65,7 @@ export function CustomerPrograms({ lang }: { lang: Locale }) {
         <ProjectMarquee lang={lang} suspended={selection !== null} onSelect={openProgram}/>
 
         </div>
-        <div data-plane="hub-specimen" className={styles.productPage}>
+        <div id="hub" data-plane="hub-specimen" className={styles.productPage}>
         <div className={styles.current} data-motion-stage="hub-specimen" data-chapter-stop="" data-chapter-duration="1550">
           <div>
             <h3 className={styles.subheading}>{english ? "Programs I manage from start to delivery" : "从技术对接到交付，我全程跟进的项目"}</h3>
@@ -81,7 +81,7 @@ export function CustomerPrograms({ lang }: { lang: Locale }) {
         </div>
 
         </div>
-        <div data-plane="market-atlas" className={styles.globalPage}>
+        <div id="markets" data-plane="market-atlas" className={styles.globalPage}>
         <div className={styles.earlier} data-motion-stage="prior-programs">
           <h3 className={styles.subheading}>{english ? "Earlier programs" : "此前跟进的项目"}</h3>
           <ul className={styles.priorList}>
@@ -95,7 +95,7 @@ export function CustomerPrograms({ lang }: { lang: Locale }) {
         </div>
 
         </div>
-        <div data-plane="management" className={styles.planPage}>
+        <div id="methods" data-plane="management" className={styles.planPage}>
         <div className={styles.management} data-chapter-stop="" data-motion-stage="management" data-chapter-duration="1140">
           <div className={styles.approach}>
             <h3 data-reveal="title" id="program-management" tabIndex={-1}>{english ? "Keeping a program on track" : "我怎样推进项目"}</h3>

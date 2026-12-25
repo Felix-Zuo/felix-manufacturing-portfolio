@@ -45,10 +45,12 @@ export function useFactoryGestures(
       const gap = now - lastWheel;
       // A wheel detent and a fresh trackpad push need not wait for the last
       // inertial event to stop. A decaying tail can only add a little speed.
-      const discrete = gap >= 100 && delta >= 38 && delta >= magnitude * .92;
+      // Wheel drivers need not report exactly identical steps (120 -> 116).
+      // Small differences after a quiet interval are a new turn, not inertia.
+      const discrete = gap >= 135 && delta >= 36 && delta <= 210 && delta >= magnitude * .83;
       const renewed = now - lastStep > 195 && magnitude < peak * .44 && delta > Math.max(9, magnitude * 2.1);
       const fading = taken && (delta < magnitude || (delta === magnitude && delta < peak * .5));
-      if (direction !== lastSign || gap > (fading ? 620 : 170) || (discrete && !fading) || renewed) {
+      if (direction !== lastSign || gap > (fading ? 480 : 160) || discrete || renewed) {
         accumulated = 0; taken = false; nudged = false; peak = 0;
       }
       magnitude = delta;
@@ -122,7 +124,11 @@ export function useFactoryGestures(
     function keys(event: KeyboardEvent) {
       if (!atTop() || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
       const focus = event.target;
-      if (focus instanceof Element && focus !== document.body && focus !== document.documentElement && !surface!.contains(focus)) return;
+      // Closing an exhibit restores focus to its trigger in the header.
+      // Continue the camera there, without stealing input from an open sheet.
+      if (document.querySelector("dialog[open]")) return;
+      if (focus instanceof Element && focus !== document.body && focus !== document.documentElement &&
+          !surface!.contains(focus) && !mast?.contains(focus)) return;
       if (focus instanceof Element && focus.closest("input,textarea,select,[contenteditable=true]")) return;
       if (event.key === "Escape") { if (!event.repeat) skip(); return; }
       const freeSpace = event.code === "Space" && !isControl(focus);
@@ -131,6 +137,8 @@ export function useFactoryGestures(
       if (direction && canStep(direction)) { event.preventDefault(); if (!event.repeat) step(direction); }
     }
 
+    const mast=surface.closest("main")?.parentElement?.querySelector<HTMLElement>(":scope > header");
+    mast?.addEventListener("wheel",wheel,{passive:false});
     surface.addEventListener("wheel", wheel, { passive: false });
     surface.addEventListener("touchstart", touchStart, { passive: true });
     surface.addEventListener("touchmove", touchMove, { passive: false });
@@ -143,6 +151,7 @@ export function useFactoryGestures(
     window.addEventListener("keydown", keys);
     window.addEventListener("scroll",scroll,{passive:true});
     return () => {
+      mast?.removeEventListener("wheel",wheel);
       surface.removeEventListener("wheel", wheel);
       surface.removeEventListener("touchstart", touchStart);
       surface.removeEventListener("touchmove", touchMove);

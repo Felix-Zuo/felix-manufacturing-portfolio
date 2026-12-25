@@ -9,10 +9,17 @@ const key = "felix-folio-language";
 function saved(): Language | null {
   const fromUrl = new URLSearchParams(window.location.search).get("lang");
   if (fromUrl === "en" || fromUrl === "zh") return fromUrl;
+  if(location.hash || new URLSearchParams(location.search).has("station")){
+    try {
+      const previous=localStorage.getItem(key);
+      if(previous==="en" || previous==="zh")return previous;
+    } catch {}
+    return navigator.language.startsWith("zh")?"zh":"en";
+  }
   return null;
 }
 function subscribe(notify: () => void) {
-  const events = ["popstate", "storage", "folio-language"];
+  const events = ["popstate", "hashchange", "folio-language"];
   events.forEach(event => window.addEventListener(event, notify));
   return () => events.forEach(event => window.removeEventListener(event, notify));
 }

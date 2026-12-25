@@ -51,3 +51,6 @@ __pycache__/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Rebuilt from the original WebP sequences before dev/build
+/public/portfolio/folio/hub-*.frames
