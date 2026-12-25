@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { folioName, folioPages } from "@/components/folio/folioIdentity";
 
-export type FolioRouteProps = { searchParams: Promise<{ lang?: string | string[] }> };
+export type FolioRouteProps = { searchParams: Promise<{ lang?: string | string[]; station?:string|string[] }> };
 
 export async function folioMetadata(page: keyof typeof folioPages, props: FolioRouteProps): Promise<Metadata> {
   const lang = (await props.searchParams).lang === "zh" ? "zh" : "en";

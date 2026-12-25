@@ -40,6 +40,7 @@ export function HubSpecimen({lang}:{lang:Locale}) {
     const observer = new IntersectionObserver(([entry]) => {
       active = entry.isIntersecting;
       if (active) {
+        figure.dataset.nearArt="";
         track.observe(stage,{attributes:true,attributeFilter:["style"]});
         if(manual)move(target);else follow();
       } else {
@@ -47,7 +48,7 @@ export function HubSpecimen({lang}:{lang:Locale}) {
         player?.dispose();player=null;
         cancelAnimationFrame(raf);
       }
-    },{rootMargin:"680px 0px"});
+    },{rootMargin:Math.min(680,Math.round(innerHeight*.69))+"px 0px"});
     observer.observe(figure);
     const intro=figure.closest("#programs")?.querySelector("[data-orbit]");
     const prep=new IntersectionObserver(entries=>{

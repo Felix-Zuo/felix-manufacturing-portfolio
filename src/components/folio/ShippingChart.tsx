@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import {useNearbyArt} from "./useNearbyArt";
 import styles from "./ShippingCase.module.css";
 
 const outerPassage = "M69 426 C191 416 240 272 364 269 C443 267 483 335 556 302";
@@ -10,6 +11,7 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
   english: boolean; risk: number; waypoint: number | null; onReport: (index: number) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
+  useNearbyArt(svg);
   const position = useRef<number | null>(null);
   const clip = useId();
   useEffect(() => {
@@ -89,7 +91,7 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
     </defs>
     <g clipPath={`url(#${clip})`}>
       <g data-chart-camera="">
-        <image href="/portfolio/folio/cedar-terminal.webp" width="1000" height="562.5" preserveAspectRatio="none"/>
+        <image data-source="/portfolio/folio/cedar-terminal.webp" width="1000" height="562.5" preserveAspectRatio="none"/>
         <path data-bearing="" d={outerPassage} fill="none"/>
         <path d={course} fill="none" stroke="#f9ede0" strokeOpacity=".66" strokeWidth="1.8" strokeDasharray="2 7"/>
         <path data-track="" d={course} pathLength="1" fill="none" stroke="#ffcf82" strokeWidth="3.2"
@@ -118,7 +120,7 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
             <path d="M-51 -6Q-104 -16 -160 -35L-110 -17 -41 -3Z M-54 5Q-115 24 -167 33L-100 13 -46 3Z"/>
             <path d="M-50 -3L-157 -6 -151 4 -53 4Z" opacity=".62"/>
           </g>
-          <image href="/portfolio/folio/blue-fern.webp" x="-52" y="-17.4" width="104" height="34.8"/>
+          <image data-source="/portfolio/folio/blue-fern.webp" x="-52" y="-17.4" width="104" height="34.8"/>
         </g>
       </g>
     </g>

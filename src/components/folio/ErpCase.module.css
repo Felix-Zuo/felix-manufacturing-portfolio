@@ -147,7 +147,7 @@
   padding:clamp(46px,5vw,90px) 0 clamp(45px,4vw,82px);
   background:#4c4139; isolation:isolate; --slip-height:108px; overflow:clip;
 }
-.docket::before {
+.case[data-near-art] .docket::before {
   content:""; position:absolute; inset:0; z-index:-1;
   background:url("/portfolio/folio/materials-desk.webp") 77% 36%/cover no-repeat;
 }

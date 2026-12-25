@@ -109,6 +109,7 @@
   content:"";position:absolute;inset:0;background:url("/portfolio/folio/entry-75/spline.webp") center/cover;
   transform-origin:center;opacity:.9;
 }
+.contact:not([data-near-art]) .pressPlate::before {background-image:none;}
 .pressPlate::after {
   content:"";position:absolute;inset:0;
   background:radial-gradient(ellipse 57% 118% at center,#0e0c0b 19%,#100d0bee 42%,#100d0b30 80%,transparent),

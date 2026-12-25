@@ -59,7 +59,7 @@ export function CustomerPrograms({ lang }: { lang: Locale }) {
           </div>
           <div className={styles.orbit} data-orbit="" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="" width="1120" height="896" src="/portfolio/folio/hub-orbit/hub-000.webp" draggable={false}/>
+            <img alt="" loading="lazy" fetchPriority="low" width="1120" height="896" src="/portfolio/folio/hub-orbit/hub-000.webp" draggable={false}/>
           </div>
           </header>
         <ProjectMarquee lang={lang} suspended={selection !== null} onSelect={openProgram}/>

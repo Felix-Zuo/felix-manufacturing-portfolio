@@ -23,7 +23,7 @@ The public site runs on the Next.js App Router. The implementation notes below t
 
 ### Checks for changes to the public site
 
-Run `npm ci`, `npm run lint` and `npm run build`. The development and build scripts pack the existing WebP frames into two progressive .frames files. Keep the individual originals available as a fallback. The generated files are ignored by Git.
+Run `npm ci`, `npm run lint` and `npm run build`. The development and build scripts pack the existing WebP frames into two progressive sequences, each with a smaller transfer variant. Shared endpoints always use the original renders. Keep the individual originals available as a fallback. The generated files are ignored by Git.
 
 Start the production build with `npm start` and run `python src/tools/verify-folio.py` with Python Playwright and Chromium installed. Set `ORIGIN` to test a different host or `BROWSER_CHANNEL` to use a locally installed browser. Check factory playback and return navigation, both languages, project examples, the case pages and the final contact links. Also exercise slow and missing media on a local build.
 

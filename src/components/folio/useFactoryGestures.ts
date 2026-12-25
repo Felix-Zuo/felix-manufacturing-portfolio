@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 
 type Point = { x: number; y: number };
 type Direction = -1 | 1;
@@ -19,7 +19,7 @@ export function useFactoryGestures(
   canStep: (direction: Direction) => boolean, step: (direction: Direction) => void, skip: () => void,
   push: (direction: Direction) => void,
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const surface = stage.current;
     if (!surface || !enabled) return;
     const atTop = () => window.scrollY <= 5 && Math.abs(surface.getBoundingClientRect().top) <= 5;

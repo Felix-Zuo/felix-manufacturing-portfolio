@@ -9,6 +9,7 @@ import { FlightReel } from "./FlightReel";
 import { conserveData, movieURL } from "./clipBuffer";
 import { useFactoryGestures } from "./useFactoryGestures";
 import { projectPath } from "./projectCatalog";
+import { primeOrbit } from "./hubFrames";
 import { folioName, workStatus } from "./folioIdentity";
 import styles from "./FactoryFilm.module.css";
 
@@ -23,6 +24,10 @@ const stations = [
   { id: "erp", en: "Factory ERP", zh: "工厂 ERP" },
   { id: "studio", en: "Independent work", zh: "独立作品" },
 ] as const;
+export function stationPoster(id?:string) {
+  const index=stations.findIndex(station=>station.id===id);
+  return index>0 ? still(index) : undefined;
+}
 const stationCopy = [
   ["I manage customer bearing programs at a plant in the Philippines and build software for the shop floor.", "我在菲律宾的轴承厂跟进客户项目，也为现场同事开发软件。"],
   ["I built a simulator to test cycle times and see where parts pile up or machines wait.", "我做了节拍仿真器，调整工序用时，就能看到哪一站积料、哪一台机床在等料。"],
@@ -308,6 +313,12 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
     return () => { observer.disconnect(); preference.removeEventListener("change", update); };
   }, [stop]);
 
+  // The monitor at the final desk is where the next shot begins. Warm the
+  // orbit there, without competing with the entrance movie on a cold visit.
+  useEffect(()=>{
+    if(last && lang && inView && !motion && !prefersStill)primeOrbit();
+  },[last,lang,inView,motion,prefersStill]);
+
   const next = station + heading;
   // Prioritize the opening clip on a cold visit. Start priming the next shot
   // after the camera reaches the shop instead of competing for bandwidth.
@@ -382,10 +393,10 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
     <section id="factory" ref={stage} className={styles.stage} data-stop={station} data-moving={!!motion}
       data-passage={lang && approach || undefined} data-welcome={!lang} aria-label={!lang?"Felix Z":english ? "Inside the bearing plant" : "轮毂轴承车间"}>
       <div className={styles.frame}>
-        {lang && stations.map((s, i) => (i === station || (lang && (Math.abs(i - station) === 1 || i === motion?.to))) &&
+        {lang && stations.map((s, i) => (i===station || (motion ? i===motion.to : i===station+heading && !allowArrival)) &&
           /* eslint-disable-next-line @next/next/no-img-element */
           <img key={s.id} className={i === station ? styles.visible : undefined} src={still(i)}
-            width="1920" height="1080" alt="" draggable={false} fetchPriority={i === station ? "high" : "low"} />)}
+            width="1920" height="1080" alt="" draggable={false} loading={inView?"eager":"lazy"} fetchPriority={i === station ? "high" : "low"} />)}
         {(showArrival || warming) && <div className={styles.playback} style={warming?{visibility:"hidden"}:undefined} data-arrival="" onTimeUpdateCapture={e=>{
           if (approach && e.target instanceof HTMLVideoElement && e.target.currentTime >= 1.91) setInside(true);
         }}>

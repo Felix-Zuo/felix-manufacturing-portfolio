@@ -7,7 +7,8 @@ import {AfterHours} from "./AfterHours";
 import {CustomerPrograms} from "./CustomerPrograms";
 import {DeskNotes} from "./DeskNotes";
 import {ErpCase} from "./ErpCase";
-import {FactoryFilm} from "./FactoryFilm";
+import {FactoryFilm,stationPoster} from "./FactoryFilm";
+import {useNearbyArt} from "./useNearbyArt";
 import {FactoryStudy} from "./FactoryStudy";
 import {FolioMotionUI} from "./FolioMotionUI";
 import {Entrance} from "./Entrance";
@@ -72,6 +73,8 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
     try { return sessionStorage.getItem("folio-reading-mode") !== "free"; } catch { return true; }
   });
   const chosen=Boolean(lang);
+  const footer=useRef<HTMLElement>(null);
+  useNearbyArt(footer,chosen);
   useChapterMotion(page,chosen,guided);
   useReadingMotion(page,chosen);
   useReadingDrag(page,chosen);
@@ -128,7 +131,7 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
       <FactoryFilm lang={lang} choose={choose} onProject={setSelected}/>
       {lang && <PortfolioSections lang={lang} selected={selected} onSelect={setSelected}/>}
     </main>
-    {lang && <footer id="contact" className={styles.contact} data-motion-stage="contact-card" data-chapter-stop="" data-chapter-duration="1380">
+    {lang && <footer ref={footer} id="contact" className={styles.contact} data-motion-stage="contact-card" data-chapter-stop="" data-chapter-duration="1380">
       <div className={styles.pressPlate} aria-hidden="true"/>
       <div className={styles.contactInner}>
         <div>
@@ -145,11 +148,13 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
   </div>;
 }
 
-export function Folio({noticeOnly=false,requested}:{noticeOnly?:boolean;requested?:Locale}) {
+export function Folio({noticeOnly=false,requested,station}:{noticeOnly?:boolean;requested?:Locale;station?:string}) {
   const {lang,choose}=useFolioLanguage();
   // A direct link already includes a language. Never flash the choice screen
   // or boot a second movie while the client resolves the chapter bookmark.
+  const poster=stationPoster(station);
   if(!lang && requested)return <main className={styles.bootstrap} lang={requested==="zh"?"zh-CN":"en"}
+    style={poster?{backgroundImage:"url("+poster+")"}:undefined}
     data-direct={noticeOnly?"notice":"folio"} aria-busy="true">
     <div role="status" aria-label={requested==="zh"?"正在打开":"Loading"}>
       <span translate="no">{folioName[requested]}</span><i/>

@@ -36,6 +36,7 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
   const [delayed,setDelayed]=useState(false);
   const [selected,setSelected]=useState(false);
   const started=useRef(false);
+  const retried=useRef(false);
   const completed=useRef(false);
   const stalled=useRef(0);
   const active=useRef(false);
@@ -76,7 +77,11 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
     active.current=true;
     let disposed=false;
     let timer=0,paint=0,lastTime=video.currentTime;
-    let rebuffering=0;
+    let rebuffering=0,lastData=performance.now(),highWater=-1;
+    const loaded=()=>{
+      const edge=video.buffered.length?video.buffered.end(video.buffered.length-1):0;
+      if(edge>highWater){highWater=edge;lastData=performance.now();}
+    };
     const reserve=()=>{
       for(let i=0;i<video.buffered.length;i++) {
         if(video.buffered.start(i)<=video.currentTime+.03 && video.buffered.end(i)>=video.currentTime)
@@ -112,7 +117,28 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
       if(q && video.playbackRate<=1.01 && q.totalVideoFrames>90 && q.droppedVideoFrames/q.totalVideoFrames>.05)lighterNextTime();
       finish("ended");
     };
-    const failed=()=>finish("error");
+    let retry=0;
+    const failed=()=>{
+      if(disposed || completed.current || retry)return;
+      // A connection reset during the very first range request can arrive as
+      // both an error event and a rejected play(). Coalesce them into one
+      // retry before the first frame only. Never replay a visible shot.
+      if(started.current || retried.current || video.currentTime>.001){
+        finish("error");
+        return;
+      }
+      retried.current=true;
+      retry=window.setTimeout(()=>{
+        retry=0;
+        if(disposed || completed.current || started.current)return;
+        const url=video.getAttribute("src");
+        if(!url){finish("error");return;}
+        const light=url.includes("/mobile/")?url:url.replace(/\/([^/]+\.mp4)$/,"/mobile/$1");
+        video.src=light;
+        video.load();
+        sync();
+      },320);
+    };
     const sync=()=>{
       if(document.hidden || document.querySelector("dialog[open]")) {video.pause();return;}
       rebuffering=0;
@@ -121,7 +147,8 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
       stalled.current=performance.now();
       void video.play().catch((e:DOMException)=>{
         if(disposed || document.hidden || e.name==="AbortError")return;
-        finish(e.name==="NotAllowedError"?"blocked":"error");
+        if(e.name==="NotAllowedError")finish("blocked");
+        else failed();
       });
     };
     const waitForLead=()=>{
@@ -155,9 +182,16 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
           gauge.value=Math.min(1,video.buffered.end(video.buffered.length-1)/video.duration);
         }
       }
-      // A stalled CDN or disabled decoder must never lock the wheel or the navigation.
-      if(delay>6500)failed();
+      // A cold edge and the initial range request can take several seconds.
+      // Don't throw away a moving transfer just because no frame is visible yet.
+      // Skip remains available long before the unattended fallback.
+      const idle=started.current?9200:14200;
+      if(delay>26000 || (delay>idle && performance.now()-lastData>7800)){
+        lighterNextTime();
+        finish("error");
+      }
     };
+    video.addEventListener("progress",loaded);
     video.addEventListener("waiting",waitForLead);
     video.addEventListener("playing",playing);
     video.addEventListener("ended",finishLeg);
@@ -171,7 +205,9 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
       active.current=false;
       disposed=true;
       clearInterval(timer);
+      clearTimeout(retry);
       if(paint)video.cancelVideoFrameCallback(paint);
+      video.removeEventListener("progress",loaded);
       video.removeEventListener("waiting",waitForLead);
       video.removeEventListener("playing",playing);
       video.removeEventListener("ended",finishLeg);

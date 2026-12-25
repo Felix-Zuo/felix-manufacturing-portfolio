@@ -2,7 +2,8 @@
 
 import {ProjectLink} from "./ProjectRoom";
 
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import {useNearbyArt} from "./useNearbyArt";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import styles from "./ErpCase.module.css";
 
 // A synthetic, single-material excerpt of bearing-factory-offline's
@@ -80,6 +81,8 @@ function StocktakeSheet({ bothAreas, english }: { bothAreas: boolean; english: b
 
 export function ErpCase({ english, initialShot = 1 }: { english: boolean; initialShot?: number }) {
   const t = (en: string, zh: string) => english ? en : zh;
+  const desk=useRef<HTMLElement>(null);
+  useNearbyArt(desk);
   const [arrival, selectArrival] = useState<(typeof arrivalDays)[number]>(initialShot === 2 ? 18 : 15);
   const [planning, selectPlanning] = useState(initialShot !== 3);
   const [countUnit,setCountUnit]=useState<"pieces"|"lots">("pieces");
@@ -107,7 +110,7 @@ export function ErpCase({ english, initialShot = 1 }: { english: boolean; initia
   const proposal = Math.ceil(shortage / plan.pack) * plan.pack;
 
   return (
-    <section id="erp" className={styles.case} aria-labelledby={id + "-title"}>
+    <section ref={desk} id="erp" className={styles.case} aria-labelledby={id + "-title"}>
       <div className={styles.spread}>
         <div className={styles.copy}>
           <h2 id={id + "-title"} data-reveal="title">{english ? "Factory ERP" : "工厂 ERP"}</h2>

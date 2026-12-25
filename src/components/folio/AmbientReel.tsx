@@ -5,7 +5,7 @@ import { conserveData, movieURL, playbackSource, readClip } from "./clipBuffer";
 import styles from "./AmbientReel.module.css";
 
 type Props = { src: string; active: boolean };
-type NetworkEvents = EventTarget & { saveData?: boolean };
+type NetworkEvents = EventTarget & { saveData?: boolean; downlink?:number; effectiveType?:string };
 
 /** An optional, silent continuation of the stationary frame underneath it. */
 export function AmbientReel({ src, active }: Props) {
@@ -18,6 +18,7 @@ export function AmbientReel({ src, active }: Props) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const data = matchMedia("(prefers-reduced-data: reduce)");
     const network = (navigator as Navigator & { connection?: NetworkEvents }).connection;
+    const light=(network?.downlink??100)<7 || /(^|-)2g|3g/.test(network?.effectiveType??"");
     let request: AbortController | undefined;
     let objectURL: string | undefined;
 
@@ -51,7 +52,8 @@ export function AmbientReel({ src, active }: Props) {
 
       void (async () => {
         try {
-          const candidate = await playbackSource(src);
+          const candidate = await playbackSource(light && !src.includes("/mobile/") ?
+            src.replace(/\/([^/]+\.mp4)$/,"/mobile/$1") : src);
           if (controller.signal.aborted) return;
           // movieURL covers portrait devices and cached decoder preferences,
           // including a new delivery directory such as at-rest-75.
@@ -85,8 +87,11 @@ export function AmbientReel({ src, active }: Props) {
     window.addEventListener("folio-overlay",synchronize);
     video.addEventListener("playing", visible);
     video.addEventListener("error", stop);
-    synchronize();
+    // A still is already on screen. Give the next camera leg priority on a
+    // cold connection, and never fetch an ambient loop for a passing stop.
+    const start=window.setTimeout(synchronize,light?1500:460);
     return () => {
+      clearTimeout(start);
       motion.removeEventListener("change", synchronize);
       data.removeEventListener("change", synchronize);
       network?.removeEventListener("change", synchronize);
