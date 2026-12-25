@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, MoveHorizontal } from "lucide-react";
+import { useHorizontalScrub } from "./useHorizontalScrub";
 import { projectPath } from "./projectCatalog";
 import styles from "./FactoryStudy.module.css";
 
@@ -22,7 +23,7 @@ export function FactoryStudy({ english }: { english: boolean }) {
   const [pending, setPending] = useState<number | null>(null);
   const [originals, setOriginals] = useState<number[]>([]);
   const request = useRef(0);
-  const drag = useRef<{id:number; start:number; left:number; pitch:number; last:number} | null>(null);
+  const drag = useRef<{id:number; start:number; y:number; left:number; pitch:number; last:number} | null>(null);
   const pulled = useRef(false);
   const shot = frames[scene];
   const href = shot.project && projectPath(shot.project, english ? "en" : "zh");
@@ -36,13 +37,15 @@ export function FactoryStudy({ english }: { english: boolean }) {
   // Keep the native control's value in sync without rerendering the images.
   useEffect(() => {
     const stage = frame.current!;
+    const strip = stage.closest("figure")!.querySelector<HTMLElement>("[data-filmstrip]")!;
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
     let last = -1;
     const sync = () => {
-      if (stage.dataset.manual) return;
       const value = stage.style.getPropertyValue("--chapter-progress");
-      const amount = value && !preference.matches && stage.closest("[data-chapters-ready]")
-        ? Math.round(Number(value) * 100) : 100;
+      const live = value && !preference.matches && stage.closest("[data-chapters-ready]");
+      strip.style.setProperty("--develop",live ? value : "1");
+      if (stage.dataset.manual) return;
+      const amount = live ? Math.round(Number(value) * 100) : 100;
       if (amount === last) return;
       last = amount;
       if (range.current!.valueAsNumber !== amount) range.current!.valueAsNumber = amount;
@@ -72,6 +75,8 @@ export function FactoryStudy({ english }: { english: boolean }) {
     model.current!.setAttribute("aria-pressed", String(value === 0));
     finished.current!.setAttribute("aria-pressed", String(value === 100));
   }
+
+  const scrub = useHorizontalScrub(range, n => compare(n, false));
 
   // An old download must never replace a newer choice. Keep the current
   // frame and its caption intact until the chosen image is ready to paint.
@@ -111,10 +116,10 @@ export function FactoryStudy({ english }: { english: boolean }) {
 
   return <section id="study" className={styles.study} lang={english ? "en" : "zh-CN"} aria-labelledby="scene-study-title">
     <div className={styles.intro}>
-      <h2 id="scene-study-title" data-reveal="title">{english ? "Factory light" : "车间光影"}</h2>
+      <h2 id="scene-study-title" data-reveal="title">{english ? "The opening shot" : "开场的车间"}</h2>
     </div>
     <figure data-reading-static="" data-angle={scene} aria-busy={pending!==null}>
-      <div ref={frame} className={styles.frame} data-sweep="false" data-reverse={scene<previous} data-motion-stage="lighting-study" data-chapter-stop="" data-chapter-duration="1750">
+      <div ref={frame} className={styles.frame} data-sweep="false" data-reverse={scene<previous} data-motion-stage="lighting-study" data-chapter-stop="" data-chapter-duration="2480">
         <div className={styles.plates} data-entering={scene === 0 && previous !== 0} aria-hidden={scene !== 0}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/portfolio/folio/factory-film/structure-0.webp" decoding="async" width="1920" height="1080" loading="lazy"
@@ -130,7 +135,7 @@ export function FactoryStudy({ english }: { english: boolean }) {
             alt={item.name[language]} src={originals.includes(i) ? still(i) : thumb(i)} width={1920} height={1080} loading="eager" unoptimized/>)}
         {href && <a href={href} data-project-room={shot.project} aria-haspopup="dialog" className={styles.open}
           aria-label={shot.action[language]}><ArrowUpRight aria-hidden size={23}/></a>}
-        <div hidden={scene > 0} className={styles.divider} aria-hidden="true"><span><MoveHorizontal size={19}/></span></div>
+        <div hidden={scene > 0} className={styles.divider} data-scrub-axis="" {...scrub} aria-hidden="true"><span><MoveHorizontal size={19}/></span></div>
         <input hidden={scene > 0} ref={range} className={styles.scrubber} type="range" min="0" max="100" defaultValue="100"
           aria-label={english ? "Amount of the finished image shown, percent" : "成片在对照图中所占的百分比"}
           onPointerDown={e => compare(e.currentTarget.valueAsNumber, false)}
@@ -138,6 +143,9 @@ export function FactoryStudy({ english }: { english: boolean }) {
       </div>
       <figcaption className={styles.captionBar} aria-live="polite">
         <h3>{shot.name[language]}</h3>
+        {scene===0 && <p>{english
+          ?"I planned the camera move with a bare model first. Then came the brushed metal, the glass and the light from those tall windows."
+          :"我先用白模走了一遍镜头，定好它从哪排机床旁经过。再加上金属、玻璃，还有从高窗照进来的光。"}</p>}
         {href && <a href={href} data-project-room={shot.project} aria-haspopup="dialog" className={styles.action}>
           {shot.action[language]} <ArrowUpRight aria-hidden size={19}/>
         </a>}
@@ -146,7 +154,7 @@ export function FactoryStudy({ english }: { english: boolean }) {
           <button ref={finished} type="button" aria-pressed={true} onClick={() => compare(100, true)}>{english ? "Finished image" : "材质与光照"}</button>
         </div>
       </figcaption>
-      <div className={styles.strip} role="group" aria-label={english ? "Camera positions" : "机位"}
+      <div className={styles.strip} data-filmstrip="" role="group" aria-label={english ? "Camera positions" : "机位"}
         onKeyDown={e => {
           if (e.key!=="ArrowLeft" && e.key!=="ArrowRight") return;
           e.preventDefault();
@@ -163,13 +171,18 @@ export function FactoryStudy({ english }: { english: boolean }) {
           const width = button.offsetWidth;
           const pitch = (bounds.width-width)/(frames.length-1);
           const left = bounds.left + (width-pitch)/2;
-          drag.current = {id:e.pointerId, start:e.clientX, left, pitch, last:-1};
+          drag.current = {id:e.pointerId, start:e.clientX, y:e.clientY, left, pitch, last:-1};
           pulled.current = false;
           button.setPointerCapture(e.pointerId);
         }}
         onPointerMove={e => {
           const grip = drag.current;
-          if (!grip || grip.id!==e.pointerId || (!pulled.current && Math.abs(e.clientX-grip.start)<7)) return;
+          if (!grip || grip.id!==e.pointerId) return;
+          if (!pulled.current) {
+            const dx = Math.abs(e.clientX-grip.start), dy = Math.abs(e.clientY-grip.y);
+            if (dy > 5 && dy >= dx) { drag.current=null; return; }
+            if (dx < 7) return;
+          }
           pulled.current = true;
           const i = Math.max(0, Math.min(frames.length-1, Math.floor((e.clientX-grip.left)/grip.pitch)));
           if (i!==grip.last) { grip.last=i; void select(i); }
@@ -180,6 +193,7 @@ export function FactoryStudy({ english }: { english: boolean }) {
           aria-label={item.name[language]} aria-pressed={scene===i}>
           <Image src={thumb(i)} width={320} height={180} alt="" draggable={false} unoptimized
             onError={e=>{if(!e.currentTarget.src.endsWith(still(i)))e.currentTarget.src=still(i);}}/>
+          <span>{item.name[language]}</span>
         </button>)}
       </div>
     </figure>

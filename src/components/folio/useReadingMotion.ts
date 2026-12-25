@@ -130,13 +130,14 @@ export function useReadingMotion(root: RefObject<HTMLElement | null>, enabled: b
       const anchor=event.target instanceof Element ? event.target.closest("a[href]") : null;
       const raw=anchor?.getAttribute("href");
       if (!anchor || !raw || anchor.hasAttribute("target") || anchor.hasAttribute("download") ||
-          anchor.closest("#practice nav, dialog")) return;
+          anchor.closest("dialog")) return;
       const dest=new URL(raw,location.href);
       if(dest.origin!==location.origin || !isFolio(dest.pathname) || !dest.hash || !resolveSection(dest.hash))return;
       event.preventDefault();
       if(raw.startsWith("#")){
         dest.searchParams.delete("shot");
         dest.searchParams.delete("from");
+        dest.searchParams.delete("project");
       }
       dest.pathname=location.pathname;
       if(dest.href!==location.href) history.pushState({...history.state,folioJump:true},"",dest);

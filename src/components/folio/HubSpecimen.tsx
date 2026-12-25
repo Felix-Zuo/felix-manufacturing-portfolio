@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Locale } from "./guidedShots";
 import styles from "./HubSpecimen.module.css";
+import { useHorizontalScrub } from "./useHorizontalScrub";
 import {primeOrbit,framePlayer} from "./hubFrames";
 
 const last = 75;
@@ -11,6 +12,12 @@ const bound = (n:number) => Math.max(0, Math.min(last, Math.round(n)));
 export function HubSpecimen({lang}:{lang:Locale}) {
   const root = useRef<HTMLElement>(null);
   const english = lang === "en";
+  const slider = useRef<HTMLInputElement>(null);
+  const scrubTouch = useHorizontalScrub(slider, n => {
+    const el=slider.current!;
+    el.valueAsNumber=n;
+    el.dispatchEvent(new Event("input",{bubbles:true}));
+  });
 
   useEffect(() => {
     const figure = root.current!;
@@ -20,7 +27,7 @@ export function HubSpecimen({lang}:{lang:Locale}) {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let player:ReturnType<typeof framePlayer> | null=null;
     let target=0, manual=false, active=false;
-    let raf=0, drag:{start:number; frame:number; span:number; id:number}|null=null;
+    let raf=0, drag:{start:number; y:number; horizontal:boolean; frame:number; span:number; id:number}|null=null;
 
     function move(value:number) {
       const i=bound(value);
@@ -76,12 +83,19 @@ export function HubSpecimen({lang}:{lang:Locale}) {
     }
     function down(e:PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
-      takeOver();
-      drag = {start:e.clientX,frame:target,span:plate.clientWidth*.55,id:e.pointerId};
+      drag = {start:e.clientX, y:e.clientY, horizontal:false, frame:target, span:plate.clientWidth*.55, id:e.pointerId};
       plate.setPointerCapture(e.pointerId);
     }
     function slide(e:PointerEvent) {
       if (!drag || drag.id !== e.pointerId) return;
+      if (!drag.horizontal) {
+        const dx=Math.abs(e.clientX-drag.start),dy=Math.abs(e.clientY-drag.y);
+        if (dy>5 && dy>=dx) { drag=null; return; }
+        if (dx<5) return;
+        drag.horizontal=true;
+        drag.frame=target;
+        takeOver();
+      }
       move(drag.frame + (e.clientX-drag.start)*last/drag.span);
     }
     function up(e:PointerEvent) {
@@ -109,11 +123,13 @@ export function HubSpecimen({lang}:{lang:Locale}) {
   return <figure ref={root} className={styles.figure} data-reading-static="">
     <figcaption>{english ? "Gen 3 wheel hub unit" : "第三代轮毂轴承单元"}</figcaption>
     <div className={styles.view}>
-      <div data-hub-plate="" aria-hidden="true" />
+      <div data-hub-plate="" data-scrub-axis="" aria-hidden="true" />
     </div>
     <div className={styles.dial}>
       <button type="button" value="0">{english ? "Assemble" : "合拢"}</button>
-      <input type="range" min="0" max={last} defaultValue="0" aria-label={english ? "Separate the hub components" : "拖动查看轮毂分解过程"}/>
+      <span className={styles.track} data-scrub-axis="" {...scrubTouch}>
+        <input ref={slider} type="range" min="0" max={last} defaultValue="0" aria-label={english ? "Separate the hub components" : "拖动查看轮毂分解过程"}/>
+      </span>
       <button type="button" value={last}>{english ? "Explode" : "分解"}</button>
     </div>
   </figure>;

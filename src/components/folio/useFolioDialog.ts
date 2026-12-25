@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { resolveSection } from "./folioDestinations";
 
 // The page keeps its own scroll position and video decoders while a sheet is
 // open. The origin is measured at the trigger, before changing the gutter.
@@ -60,9 +61,9 @@ export function enterScene(sheet:HTMLDialogElement|null,href:string,close:()=>vo
   const rect=plate?.getBoundingClientRect();
   navigatePortfolio(href,replace);
   if(!sheet.animate || matchMedia("(prefers-reduced-motion:reduce)").matches){close();return;}
-  const incoming=document.getElementById(id);
+  const incoming=resolveSection(id);
   const image=incoming?.querySelector<HTMLElement>(
-    "[data-orbit],[data-hub-plate],[data-motion-stage=market-atlas] svg,figure,[role=tabpanel],[data-motion-stage=project-sample]"
+    "[data-orbit],[data-hub-plate],[data-motion-stage=market-atlas] svg,figure,[data-artwork]"
   )?.getBoundingClientRect();
   const handoff=plate && rect?.width && rect.bottom>0 && rect.top<innerHeight &&
     (!plate.dataset.image || plate.dataset.image===id);

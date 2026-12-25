@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from "react";
 import styles from "./useReadingDrag.module.css";
 
 const controls = [
-  "#factory", "#presentation", "dialog", "a", "button", "label", "input",
+  "#factory", "#presentation", "[data-scrub-axis]", "dialog", "a", "button", "label", "input",
   "select", "textarea", "summary", "audio", "video[controls]", "[draggable=true]",
   "[contenteditable]:not([contenteditable=false])", "[role=button]", "[role=slider]",
   "[role=link]", "[role=tab]", "[role=checkbox]", "[role=radio]",

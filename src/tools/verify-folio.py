@@ -7,15 +7,21 @@ from playwright.sync_api import sync_playwright
 
 
 ORIGIN = os.environ.get("ORIGIN", "http://localhost:3000").rstrip("/")
-PROJECTS = (
-    "erp", "shipping", "takt-simulator", "notice-workbench", "excel-dashboard",
-    "ops-platform", "six-sigma-study", "hulunguard", "data-pocket-lab",
+EXHIBITS = (
+    "takt-simulator", "notice-workbench", "excel-dashboard", "ops-platform",
+    "data-pocket-lab", "hulunguard", "six-sigma-study",
 )
+PROJECTS = ("erp", "shipping", *EXHIBITS)
 
 
 def visit(page, path):
+    old = urlsplit(page.url)
     response = page.goto(ORIGIN + path, wait_until="domcontentloaded", timeout=75000)
-    assert response and response.ok, (path, response and response.status)
+    if response is None:  # A same-document fragment change does not hit the server.
+        new = urlsplit(page.url)
+        assert new.fragment and new[:4] == old[:4] and new == urlsplit(ORIGIN + path), path
+    else:
+        assert response.ok, (path, response.status)
 
 
 def station(page, number):
@@ -47,12 +53,22 @@ def camera(page):
 
 def projects(page, lang):
     visit(page, f"/?lang={lang}#work")
-    page.wait_for_selector("#work [role=tab]")
+    page.wait_for_selector("#work [data-exhibit=takt-simulator]")
+    page.wait_for_selector("header[data-reading]")
+    cards = page.locator("[data-exhibit]")
+    assert tuple(cards.evaluate_all("els=>els.map(e=>e.dataset.exhibit)")) == EXHIBITS
+    assert not cards.locator("[role=tab]").count()
+    for card, project in zip(cards.all(), EXHIBITS):
+        assert card.locator("h2").inner_text().strip()
+        assert card.locator("[data-artwork] > :first-child").is_visible()
+        assert card.locator("[data-artwork] figcaption").inner_text().strip()
+        assert card.locator(f'[data-project-room="{project}"]').count() == 1
+        assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"), project
     page.wait_for_function("document.querySelector('#work').getBoundingClientRect().top < 135")
     page.evaluate("document.documentElement.dataset.testVisit='retained'")
-    page.locator("header [data-project-room]").first.click()
+    page.locator('header [data-project-room="takt-simulator"]').first.click()
     total = 0
-    for project in PROJECTS:
+    for project in PROJECTS[2:] + PROJECTS[:2]:
         card = page.locator(f'dialog[open] [data-project="{project}"]')
         card.locator("h1").wait_for()
         assert urlsplit(page.url).path == "/projects/" + project
@@ -67,13 +83,13 @@ def projects(page, lang):
         assert len(seen) == scenarios.count(), project
         total += len(seen)
         card.locator("footer a").last.click()
-    page.locator("dialog [data-project=erp] h1").wait_for()
+    page.locator("dialog [data-project=takt-simulator] h1").wait_for()
     page.go_back(wait_until="commit")
     page.wait_for_selector("dialog", state="detached")
     assert page.evaluate("document.documentElement.dataset.testVisit === 'retained'")
     assert page.evaluate("document.documentElement.style.overflow!=='hidden'")
     page.go_forward(wait_until="commit")
-    page.locator("dialog [data-project=erp] h1").wait_for()
+    page.locator("dialog [data-project=takt-simulator] h1").wait_for()
     page.locator("[data-project-close]").click()
     page.wait_for_selector("dialog", state="detached")
     print(lang, len(PROJECTS), "projects and", total, "scenarios passed")
@@ -121,7 +137,12 @@ def study(page, lang):
 def navigation(page, lang):
     page.locator("header [data-index-open]").click()
     page.wait_for_selector("dialog[open]")
-    assert page.locator("[data-index-dest]").count() == 15
+    links = page.locator("[data-index-dest]")
+    assert links.count() == 19
+    # The optional index must follow the same order as the scrolled page.
+    assert links.evaluate_all("list=>list.slice(1).map(a=>a.dataset.indexDest)") == page.locator(
+        "[data-chapter-stop]"
+    ).evaluate_all("list=>list.map(node=>node.closest('[data-plane],section[id],footer[id]').id||'programs')")
     page.locator("[data-index-dest=contact]").click()
     page.wait_for_selector("dialog", state="detached")
     page.wait_for_function("""()=>{
@@ -151,6 +172,132 @@ def navigation(page, lang):
     print(lang, "contact, shared sample, cases and notice passed")
 
 
+def inline_story(page):
+    visit(page, "/?lang=en#erp")
+    page.wait_for_selector("[data-chapters-guided]")
+    page.wait_for_function("Math.abs(document.querySelector('#erp').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 3")
+    page.mouse.move(664, 418)
+    # No buttons, project picker or dialog should be needed to see these outcomes.
+    names = ["erp", "stocktake", "shipping"]
+    displays = page.locator("[data-exhibit]").evaluate_all("els=>els.map(e=>e.id)")
+    names += displays
+    names += ["profile", "experience", "study", "contact"]
+    for i, name in enumerate(names):
+        if i:
+            page.mouse.wheel(0, 116)
+        page.wait_for_function("""id=>{
+            const el=document.getElementById(id);
+            const y=el.getBoundingClientRect().top-document.querySelector('header').offsetHeight;
+            return Math.abs(y)<4 && document.querySelector('[data-chapters-ready]').dataset.chapterPhase==='rest'
+        }""", arg=name)
+        assert not page.locator("dialog[open], [data-camera-plane]").count(), name
+        # A demo must open on this work, with the same sample as the scene.
+        if name in {"erp", "stocktake", "shipping"} or name in displays:
+            page.wait_for_function("""id=>{
+              const link=document.querySelector('#'+id+' a[data-project-room]')
+              return link && document.querySelector('header a[data-project-room]')?.href===link.href
+            }""", arg=name)
+        if name == "erp":
+            page.wait_for_selector("#erp [data-late=true]")
+        elif name == "stocktake":
+            page.wait_for_selector("#stocktake [data-both=true]")
+            assert page.locator("#stocktake li[data-filled=true] svg").count() == 2
+            assert page.locator("#stocktake [data-project-room]").get_attribute("href").endswith("sample=4")
+        elif name == "shipping":
+            assert "15:20" in page.locator('#shipping p[aria-hidden=false]').last.inner_text()
+            assert "15:20" in page.locator('#shipping [data-port-call="1"]').inner_text()
+            notes = page.locator("#shipping [data-advisory]")
+            assert notes.count() == 3 and all(note.is_visible() for note in notes.all())
+        elif name == "notice-desk":
+            schedule = page.locator("#notice-desk [data-handover]").inner_text()
+            assert all(code in schedule for code in ["A01", "B01", "R3", "R2"])
+        elif name == "study":
+            assert page.locator("#study input[type=range]").input_value() == "100"
+        elif name == "contact":
+            assert page.locator('#contact a[href^="mailto:"]').evaluate("el=>el.getBoundingClientRect().bottom<innerHeight")
+            assert page.locator("#contact audio").evaluate("el=>el.paused && !el.currentTime")
+        else:
+            assert page.locator("#" + name).evaluate("el=>el.getBoundingClientRect().bottom<=innerHeight+5"), name
+    assert page.evaluate("scrollY+innerHeight>=document.documentElement.scrollHeight-3")
+    # A return trip must retain the finished print and release both temporary layers.
+    page.mouse.wheel(0, -116)
+    page.wait_for_function("""()=>{
+      const r = document.querySelector('[data-chapters-ready]')
+      return r.dataset.chapterPhase==='rest' && !r.hasAttribute('data-lens')
+        && !r.querySelector('[data-arriving],[data-camera-plane]')
+        && Math.abs(document.querySelector('#study').getBoundingClientRect().top
+          - document.querySelector('header').offsetHeight)<4
+    }""")
+    assert page.locator("#study input[type=range]").input_value() == "100"
+    print("Scroll-only visit from factory ERP through all projects to contact and back to the light table passed")
+
+
+def count_cards(page, lang):
+    visit(page, f"/?lang={lang}#stocktake")
+    page.wait_for_selector('header [data-project-room="erp"][href$="sample=4"]')
+    page.locator('header [data-project-room]').first.click()
+    today = page.locator('dialog[open] [data-project="erp"]')
+    today.locator('button[aria-pressed="true"]').wait_for()
+    options = today.locator("button[aria-pressed]")
+    assert options.count() == 4 and options.nth(3).get_attribute("aria-pressed") == "true"
+    options.nth(2).click()
+    assert "54" in today.locator("[aria-live]").inner_text()
+    today.locator("a[data-chapter-return]").last.click()
+    page.wait_for_selector("dialog", state="detached")
+    page.wait_for_selector("#stocktake [data-both=false]")
+    assert urlsplit(page.url).fragment == "stocktake"
+    page.wait_for_function("Math.abs(document.getElementById('stocktake').getBoundingClientRect().top - document.querySelector('header').offsetHeight)<4")
+    print(lang, "ERP demo returns to the selected count cards")
+
+
+def touch_art(page, lang):
+    # The after/before screen and the hub both accept horizontal scrubbing.
+    # Vertical movement starting on either one must stay in chapter navigation.
+    page.emulate_media(reduced_motion="no-preference")
+    client = page.context.new_cdp_session(page)
+
+    def swipe(x, y, dx, dy):
+        def touch(kind, i):
+            points = [] if kind == "touchEnd" else [
+                {"id": 1, "x": x + i * dx / 8, "y": y + i * dy / 8}
+            ]
+            client.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+        touch("touchStart", 0)
+        for i in range(1, 9):
+            touch("touchMove", i)
+            page.wait_for_timeout(21)
+        touch("touchEnd", 8)
+
+    def settled_at(selector, bottom=False):
+        page.wait_for_function("""([q, bottom])=>{
+          const r=document.querySelector(q).getBoundingClientRect();
+          const mast=document.querySelector('header').offsetHeight;
+          return Math.abs(bottom ? r.bottom-innerHeight : r.top-mast)<4
+            && document.querySelector('[data-chapters-guided]')?.dataset.chapterPhase==='rest'
+        }""", arg=[selector, bottom])
+
+    visit(page, f"/?lang={lang}#study")
+    settled_at("#study")
+    control = page.locator('#study input[type="range"]')
+    box = control.bounding_box()
+    x, y = box["x"] + box["width"] * .75, box["y"] + box["height"] * .42
+    swipe(x, y, -box["width"] * .48, 4)
+    settled_at("#study")
+    assert 23 <= int(control.input_value()) <= 31, control.input_value()
+    before = control.input_value()
+    swipe(x - 100, y, -4, 247)
+    settled_at("#experience", True)
+    assert control.input_value() == before
+    swipe(141, 510, 6, -240)
+    settled_at("#study")
+    assert control.input_value() == before
+    swipe(x, y, -8, -145)
+    settled_at("#contact")
+    assert control.input_value() == before
+    client.detach()
+    print("Vertical swipes on the light table preserve a horizontal edit in both directions")
+
+
 def check(browser, lang, mobile):
     page = browser.new_page(
         viewport={"width": 390, "height": 844} if mobile else {"width": 1366, "height": 768},
@@ -165,10 +312,14 @@ def check(browser, lang, mobile):
     try:
         if not mobile:
             camera(page)
+            inline_story(page)
         projects(page, lang)
         navigation(page, lang)
         study(page, lang)
         voyage(page, lang)
+        count_cards(page, lang)
+        if mobile:
+            touch_art(page, lang)
         assert not issues, issues
     finally:
         page.close()

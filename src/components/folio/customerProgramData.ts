@@ -8,11 +8,13 @@ export type CustomerProgram = {
   product: Bilingual;
   brief: Bilingual;
   route?: Bilingual;
+  role?: Bilingual;
 };
 
 export const currentPrograms: CustomerProgram[] = [
   {
     id: "passenger",
+    role: copy("跟进两款车型，协调工装、配件和设备到位。","Two models. I coordinated tooling, parts and equipment readiness."),
     name: copy("欧洲乘用车", "European passenger cars"),
     application: copy("欧洲市场车型", "European-market vehicles"),
     product: copy("第三代轮毂轴承单元", "Third-generation wheel hub units"),
@@ -23,6 +25,7 @@ export const currentPrograms: CustomerProgram[] = [
   },
   {
     id: "four-wheel",
+    role: copy("协调研发、质量和工艺，一项项跟进客户提出的问题。","I brought engineering and quality together to resolve customer concerns."),
     name: copy("四驱平台", "4WD platform"),
     application: copy("四轮驱动车型", "Four-wheel-drive vehicles"),
     product: copy("第三代轮毂轴承单元", "Third-generation wheel hub units"),
@@ -33,6 +36,7 @@ export const currentPrograms: CustomerProgram[] = [
   },
   {
     id: "laundry",
+    role: copy("跟进工程变更，确认对下一批交付的影响。","I checked how engineering changes would affect the next delivery."),
     name: copy("洗衣机项目", "Laundry appliances"),
     application: copy("洗衣机", "Washing machines"),
     product: copy("第一代轮毂轴承单元", "First-generation hub bearing units"),

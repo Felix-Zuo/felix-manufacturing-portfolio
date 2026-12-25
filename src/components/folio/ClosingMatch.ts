@@ -6,21 +6,16 @@ const ramp = (t: number, a: number, b: number) => {
   return p * p * (3 - 2 * p);
 };
 const shift = (x: number, y: number) => `translate3d(${x}px,${y}px,0)`;
-const file = '[data-motion-stage="handover-notes"]';
 const frame = '[data-motion-stage="lighting-study"]';
-const art = '[data-offhours] > :first-child';
-const media = `${art} [data-inline-film] > :first-child, ${art} [data-playing] > button`;
 type Cut = {draw(t: number): void; dispose(): void};
 
 export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, height: number, light:boolean): Cut | null {
   const width = from.clientWidth;
-  if (width < 920 || height < 480) return null;
+  if (width < 315 || height < 375) return null;
   const pair = from.id + "/" + to.id;
   const anchors: Record<string, [string, string]> = {
-    "experience/judgment": ['[data-motion-stage="career-timeline"] > :first-child > div[aria-hidden]', file],
-    "judgment/study": [file, frame],
-    "study/offhours": [frame, art],
-    "offhours/contact": [art, ":scope > div:first-child"],
+    "experience/study": ["[data-chronicle]",frame],
+    "study/contact": [frame, "[data-vinyl]"],
   };
   if (!anchors[pair]) return null;
   const [previous, next] = anchors[pair];
@@ -31,14 +26,15 @@ export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, he
     const r = el.getBoundingClientRect();
     return {x: r.left + r.width / 2, y: r.top - top + r.height / 2, w: r.width, h: r.height};
   }
-  // Move the contact sheet, record and film together, around the centre of
-  // the media itself. Controls below the art are outside the optical area.
-  const a = bounds(from.querySelector<HTMLElement>(media) ?? one);
-  const b = bounds(to.querySelector<HTMLElement>(media) ?? two);
+  const a = bounds(one);
+  const b = bounds(two);
   const originA = a.y + top - one.getBoundingClientRect().top;
   const originB = b.y + top - two.getBoundingClientRect().top;
   if (Math.min(a.w, b.w) < 200 || Math.min(a.h, b.h) < 100) return null;
-  const cx = width / 2, cy = height / 2;
+  // A phone can land on the lower half of a long spread. An image that has
+  // already scrolled past the lens must not reappear from outside the frame.
+  if (a.y+a.h/2 < height*.08 || b.y-b.h/2 > height*.91) return null;
+  const compact=width<920;
   const restore: Array<() => void> = [];
   // Restore only the properties we own. The ambient and chapter controllers
   // may legitimately change their own inline custom properties mid-flight.
@@ -63,125 +59,79 @@ export function closingMatch(from: HTMLElement, to: HTMLElement, top: number, he
     };
   }
   const cut = (draw: Cut["draw"]): Cut => ({draw, dispose() {restore.forEach(fn => fn());}});
-  const notes = ":scope > div > :first-child, article > :first-child";
   const gallery = ':scope > :first-child, figure > figcaption, figure > :last-child, [data-motion-stage="lighting-study"] > div:has(+ input)';
-  const interests = "[data-offhours] > :last-child, [data-inline-film] > :last-child, [data-playing] > :not(button)";
-
-  if (pair === "experience/judgment") {
-    // Slide the sheet out from under the photograph like a document in a
-    // folder. The print stays in frame until the paper has covered its centre.
+  if (pair === "experience/study") {
+    // The last timeline print is the same camera as the opening shot.
+    // Register their centres throughout the move. Slide the lit surface off
+    // to reveal the clay model; the arriving light pass runs on the same clock.
     const leave = extras(from, "h2, h2 + p, [data-career]");
-    const enter = extras(to, notes);
-    const h = Math.min(height * .68, width * .43);
-    return cut(t => {
-      const lift=ramp(t,0,.53),settle=ramp(t,.48,1),swing=Math.sin(Math.PI*t);
-      const x=mix(a.x,cx-width*.08,lift)-width*.18*settle;
-      const y=mix(a.y,cy-height*.065,lift)+height*.12*settle;
-      one.style.transform=`${shift(x-a.x,y-a.y)} perspective(1900px) rotateZ(${-9*lift}deg) rotateY(${-14*swing}deg) scale(${mix(1,h/a.h,lift)})`;
-      one.style.opacity=String(1-ramp(t,.42,.8));
-      const dx=(cx-b.x+width*.065)*(1-settle)+width*.28*(1-ramp(t,.12,.61));
-      const dy=(cy-b.y+height*.038)*(1-settle)+height*.25*(1-ramp(t,.17,.58));
-      two.style.transform=`${shift(dx,dy)} perspective(1900px) rotateZ(${10*(1-settle)}deg) rotateX(${-16*swing}deg) scale(${mix(h/b.h,1,settle)})`;
-      to.style.opacity=String(ramp(t,.085,.44));
-      leave(ramp(t, 0, .45), 55, -76);
-      enter(1 - ramp(t, .53, 1), -65, 35);
-    });
-  }
-  if (pair === "judgment/study") {
-    // Keep the real document in front of the incoming photograph. Fading
-    // just its backing avoids cutting a moving polygon out of a full screen.
-    const leave = extras(from, notes);
     const enter = extras(to, gallery);
-    const paper = document.createElement("span");
-    const before = from.style.backgroundColor;
-    paper.setAttribute("aria-hidden","true");
-    paper.style.cssText = "position:absolute;inset:-1px 0 0;z-index:-1;will-change:opacity;pointer-events:none";
-    paper.style.backgroundColor = getComputedStyle(from).backgroundColor;
-    from.style.backgroundColor = "transparent";
-    from.style.zIndex = "4";
-    from.append(paper);
-    restore.push(() => {
-      paper.remove();
-      from.style.backgroundColor = before;
+    const oldMask=one.style.clipPath;
+    const oldUnfold=one.style.getPropertyValue("--unfold");
+    const oldBg=from.style.backgroundColor;
+    const mat=document.createElement("div");
+    mat.style.cssText="position:absolute;inset:-1px 0 0;z-index:-1;will-change:opacity;pointer-events:none";
+    mat.style.backgroundColor=getComputedStyle(from).backgroundColor;
+    mat.setAttribute("aria-hidden","true");
+    from.append(mat);
+    from.style.backgroundColor="transparent";
+    from.style.zIndex="4";
+    restore.push(()=>{
+      one.style.setProperty("--unfold",oldUnfold);
+      one.style.clipPath=oldMask;
+      mat.remove();
+      from.style.backgroundColor=oldBg;
     });
-    return cut(t => {
-      const drift = ramp(t, 0, .64), lift = ramp(t, .36, .97);
-      const dx = (cx - a.x) * drift + width * .37 * lift;
-      const dy = (cy - a.y) * drift - height * 1.36 * lift;
-      const scale = 1 + drift * .43, angle = -.15 * drift + .36 * lift;
-      one.style.transform = `${shift(dx,dy)} rotate(${angle}rad) scale(${scale})`;
-      paper.style.opacity = String(1 - ramp(t, .12, .46));
-      const reveal = 1 - ramp(t, .35, 1);
-      two.style.transform = `${shift((cx - b.x)*reveal, (cy - b.y)*reveal)} scale(${1 + .23*reveal})`;
-      leave(ramp(t, 0, .33), -80, 0);
-      enter(1 - ramp(t, .60, 1), 0, 44);
-    });
-  }
-  if (pair === "study/offhours") {
-    // Align the two physical 16:9 surfaces and advance them by one frame.
-    const leave = extras(from, gallery);
-    const enter = extras(to, interests);
-    const w = width;
-    return cut(t => {
-      const push = ramp(t, 0, .36), settle = ramp(t, .64, 1);
-      const advance = ramp(t, .27, .73);
-      const ax = mix(a.x, cx, push) - advance * (w + 16);
-      const bx = mix(cx, b.x, settle) + (1 - advance) * (w + 16);
-      one.style.transform = `${shift(ax - a.x, (cy - a.y)*push)} scale(${mix(1, w / a.w, push)})`;
-      two.style.transform = `${shift(bx - b.x, (cy - b.y)*(1-settle))} scale(${mix(w / b.w, 1, settle)})`;
-      const edge = mix(width, 0, advance);
-      const seam = Math.max(0, Math.min(width, bx - w / 2 - 8));
-      const mask = Math.min(1, push, 1 - settle);
-      to.style.clipPath = `inset(0 0 0 ${mix(edge, seam, mask)}px)`;
-      leave(ramp(t, 0, .27), -64, -38);
-      enter(1 - ramp(t, .73, 1), 76, 22);
+    return cut(t=>{
+      const p=ramp(t,0,.97), arc=Math.sin(p*Math.PI);
+      const x=mix(a.x,b.x,p)+arc*width*(compact ? .025 : .105);
+      const y=mix(a.y,b.y,p)-arc*height*.065;
+      const span=mix(a.w,b.w,p)*(1+arc*.10);
+      const tilt=arc*(light?1:3.5);
+      one.style.transform=shift(x-a.x,y-a.y)+" scale("+(span/a.w)+") rotate("+tilt+"deg)";
+      two.style.transform=shift(x-b.x,y-b.y)+" scale("+(span/b.w)+") rotate("+tilt+"deg)";
+      // The timeline and print are both 16:9 on desktop. Phones crop
+      // the timeline: dissolve its edges instead of stretching a photograph.
+      one.style.setProperty("--unfold",String(ramp(t,.006,.37)));
+      const wipe=ramp(t,.36,.89);
+      mat.style.opacity=String(1-ramp(t,.06,.46));
+      if(compact)one.style.opacity=String(1-wipe);
+      else one.style.clipPath="inset(0 "+(wipe*100)+"% 0 0)";
+      leave(ramp(t,0,.36),-44,-23);
+      enter(1-ramp(t,.57,1),0,36);
     });
   }
-  // Take the optical centre of the sleeve into the bore of the final hub.
-  const leave = extras(from, interests);
-  const enter = extras(to, ":scope > :nth-child(2), :scope > :last-child");
-  const vinyl = one.querySelector<HTMLElement>('[data-playing] > button > span:first-child');
-  const focal = vinyl ? bounds(vinyl) : a;
-  one.style.transformOrigin = `${a.w / 2 + focal.x - a.x}px ${originA + focal.y - a.y}px`;
-  if(light) {
-    // The first visible part is the bright shoulder of the spline, aligned
-    // with the disc or book spine. Reveal the shaded centre with the text.
-    const shoulder=width*.735;
-    const edge=Math.min(height*.455,width*.25);
-    restore.push(()=>two.style.removeProperty("--shading"));
-    return cut(t => {
-      const grow=ramp(t,.04,.66), settle=ramp(t,.44,.99), drift=ramp(t,.08,.88);
-      const dx=(focal.x-shoulder)*(1-drift), dy=(focal.y-cy)*(1-drift);
-      const r=grow*edge;
-      const crop=[cy,width-shoulder,cy,shoulder].map(d=>Math.max(0,d-r)*(1-settle));
-      to.style.transform=shift(dx,dy);
-      to.style.clipPath=`inset(${crop.join("px ")}px round ${r*(1-settle)}px)`;
-      two.style.setProperty("--shading",String(ramp(t,.38,.86)));
-      leave(ramp(t,0,.51),46,-9);
-      enter(1-ramp(t,.64,.995),0,51);
-    });
-  }
-  // Carry the unshaded steel teeth through the opening. The footer's own
-  // exposure takes over as the camera passes through the bore.
-  const edge = Math.hypot(width,height);
-  const rim = document.createElement("div");
-  rim.setAttribute("aria-hidden","true");
-  rim.style.cssText=`position:fixed;left:0;top:${top}px;width:${edge}px;height:${edge}px;z-index:4;pointer-events:none;contain:paint;will-change:transform;transform-origin:center;border-radius:50%;background:#0c0b0b center/cover url("/portfolio/folio/entry-75/spline.webp")`;
-  document.body.append(rim);
-  restore.push(() => rim.remove());
-  return cut(t => {
-    const align = ramp(t, 0, .76);
-    const x = mix(focal.x, cx, align), y = mix(focal.y, cy, align);
-    const open = ramp(t, .12, .93);
-    const scale=.12+.94*open;
-    one.style.transform = `${shift(x - focal.x, y - focal.y)} scale(${1 + .74 * align}) rotate(${-5 * align}deg)`;
-    two.style.transform = `${shift(x - b.x, y - b.y)} scale(${1 + .26*(1-t)}) rotate(${(1-t)*-16}deg)`;
-    // Grow a single rounded texture on the compositor. Keep the interactive
-    // contact page flat instead of re-clipping the full live DOM every tick.
-    rim.style.transform = `${shift(x-edge*.5,y-edge*.5)} scale(${scale}) rotate(${(1-open)*-32}deg)`;
-    rim.style.opacity = String(ramp(t,.12,.31)*(1-ramp(t,.68,.87)));
-    to.style.opacity=String(ramp(t,.60,.73));
-    leave(ramp(t, 0, .56), 58, -10);
-    enter(1 - ramp(t, .46, 1), 0, 65);
+  // Round the last photograph down to a circle. Its optical centre stays
+  // locked to the spindle as the lacquer takes over from the image.
+  const leave = extras(from, gallery);
+  const enter = extras(to, "[data-signature],[data-home],[data-turntable]>:not([data-vinyl])");
+  const paper = document.createElement("span");
+  const before=from.style.backgroundColor;
+  const oldClip=one.style.clipPath;
+  paper.style.cssText="position:absolute;inset:0;z-index:-1;will-change:opacity;pointer-events:none";
+  paper.setAttribute("aria-hidden","true");
+  paper.style.backgroundColor=getComputedStyle(from).backgroundColor;
+  from.append(paper);
+  from.style.backgroundColor="transparent";
+  from.style.zIndex="4";
+  restore.push(()=>{
+    paper.remove();
+    from.style.backgroundColor=before;
+    one.style.clipPath=oldClip;
+  });
+  const side=Math.min(a.w,a.h);
+  return cut(t=>{
+    const roll=ramp(t,.085,.94);
+    const knot=Math.sin(Math.PI*roll);
+    const x=mix(a.x,b.x,roll),y=mix(a.y,b.y,roll)-knot*.075*height;
+    const diameter=mix(side,b.w,roll)*(1+.095*knot);
+    const mask=ramp(t,0,.49);
+    one.style.clipPath="inset(0 "+((a.w-side)*mask*.5)+"px round "+(mask*side*.5)+"px)";
+    one.style.transform=shift(x-a.x,y-a.y)+" scale("+(diameter/side)+") rotate("+(mask*(light?3:8))+"deg)";
+    two.style.transform=shift(x-b.x,y-b.y)+" scale("+(diameter/b.w)+")";
+    paper.style.opacity=String(1-ramp(t,.05,.47));
+    one.style.opacity=String(1-ramp(t,.40,.68));
+    leave(ramp(t,0,.28),-75,10);
+    enter(1-ramp(t,.56,1),42,17);
   });
 }

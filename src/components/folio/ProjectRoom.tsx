@@ -19,12 +19,67 @@ const roomAtLocation=():Location|null=>{
   return {id:entry.id,lang:query.get("lang")==="zh"?"zh":"en",sample:readSample(entry,query.get("sample"))};
 };
 
+const optionalActions:Record<string,Record<Locale,string>>={
+  erp:{en:"Change delivery date",zh:"换个到货日"},
+  shipping:{en:"See port log",zh:"查看港口记录"},
+  "takt-simulator":{en:"Change cycle time",zh:"调整节拍"},
+  "notice-workbench":{en:"Check the order",zh:"核对工单"},
+  "excel-dashboard":{en:"Trace the total",zh:"追溯数字"},
+  "ops-platform":{en:"Review checks",zh:"看放行依据"},
+  "data-pocket-lab":{en:"Explore parts",zh:"逐层拆解"},
+  hulunguard:{en:"Compare logs",zh:"对比记录"},
+  "six-sigma-study":{en:"Try a review",zh:"试一次复习"},
+};
+
+// The optional demo button follows the picture under the masthead. Observe
+// the centre line instead of sampling rectangles on every scroll event.
+// The link remains a real URL, including a changed ETA or delivery date.
+export function DemoShortcut({lang}:{lang:Locale}){
+  const [demo, setDemo] = useState<{id:string;sample?:number}>({id:"erp"});
+  useEffect(()=>{
+    const works = document.querySelectorAll<HTMLElement>("#factory, #erp, #stocktake, #shipping, [data-exhibit], #study");
+    let observer: IntersectionObserver;
+    let current: Element | null = null;
+    function update(){
+      const link = current?.querySelector("a[data-project-room]");
+      const entry = findEntry(link?.getAttribute("data-project-room") || "");
+      const id = entry?.id ?? "erp";
+      const sample = entry && link ?
+        readSample(entry, new URL(link.getAttribute("href")!,location.href).searchParams.get("sample")) : undefined;
+      setDemo(last=>last.id===id && last.sample===sample ? last : {id,sample});
+    }
+    const edits = new MutationObserver(update);
+    function follow(){
+      observer?.disconnect();
+      const inset = Math.max(0, Math.floor(innerHeight/2) - 1);
+      observer = new IntersectionObserver(entries=>{
+        for (const entry of entries) {
+          if (entry.isIntersecting) current=entry.target;
+          else if (current===entry.target) current=null;
+        }
+        edits.disconnect();
+        if(current && !current.hasAttribute("data-exhibit")){
+          edits.observe(current,{childList:true,subtree:true,attributeFilter:["href","data-project-room"]});
+        }
+        update();
+      },{rootMargin:"-"+inset+"px 0px"});
+      works.forEach(el=>observer.observe(el));
+    }
+    follow();
+    window.addEventListener("resize",follow);
+    return ()=>{ observer.disconnect(); edits.disconnect(); window.removeEventListener("resize",follow); };
+  },[lang]);
+  return <ProjectLink {...demo} lang={lang} index/>;
+}
+
 export function ProjectLink({id,lang,index=false,sample}:Location & {index?:boolean}) {
   return <a className={index?styles.indexOpen:styles.open} href={projectPath(id,lang,sample)} data-project-room={id} aria-haspopup="dialog">
     {index && <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <circle cx="11" cy="11" r="4.3"/><circle cx="11" cy="11" r="9" strokeDasharray="9 2.31"/>
     </svg>}
-    {lang==="en" ? (index?"Projects":"Try the example") : (index?"作品集":"交互演示")}
+    {index ? (lang==="en"?"Demos":"交互演示")
+      : id==="erp" && (sample??0)>=2 ? (lang==="en"?"Review count cards":"核对盘点卡")
+      : optionalActions[id]?.[lang]??(lang==="en"?"View details":"查看详情")}
     {!index && <ArrowUpRight size={16} aria-hidden/>}
   </a>;
 }
@@ -129,7 +184,9 @@ export function ProjectRoom({id,lang,sample,onClose,onReturn}:RoomProps) {
     change({id:slug,lang:spot.lang});
   }
   const flip=()=>change({id:spot.id,lang:en?"zh":"en"});
-  const home=anchorFor(entry,spot.lang,choices[entry.id]??entry.start??0);
+  const step=choices[entry.id]??entry.start??0;
+  const counting=entry.id==="erp" && step>=2;
+  const home=anchorFor(entry,spot.lang,step);
   const closeLabel=en?"Back to the portfolio":"返回个人主页";
   const sampleUrl=entry.live;
   const originalUrl=entry.repo && "https://github.com/Felix-Zuo/"+entry.repo;
@@ -158,11 +215,18 @@ export function ProjectRoom({id,lang,sample,onClose,onReturn}:RoomProps) {
       <article className={styles.spread} key={entry.id}>
         <div className={styles.text}>
           <div className={styles.serial}><span>{two(index+1)}</span><i/>{entry.name[spot.lang]}</div>
-          <h1>{entry.title[spot.lang]}</h1>
-          <p>{entry.body[spot.lang]}</p>
+          <h1>{counting ? (en?"How many seals are on site?":"厂里一共还有多少油封？") : entry.title[spot.lang]}</h1>
+          <p>{counting
+            ? en?"The warehouse and the line hold the same part. I gave each team a separate count card. At month-end we can check full boxes and loose seals before changing the stock balance."
+              :"仓库和线边都存着同一种油封。我让两边各填一张盘点卡，整箱和散件分开记。月底复核库存时，每个数都能对回原卡。"
+            : entry.body[spot.lang]}</p>
           <div className={styles.links}>
             {sampleUrl&&<a href={sampleUrl} target="_blank" rel="noopener noreferrer">
               {sampleUrl.includes("github.com/")?(en?"Releases":"下载与版本"):(en?"Live project":"打开在线作品")}<ArrowUpRight size={16}/></a>}
+            {entry.id==="six-sigma-study" && <a href="https://github.com/Felix-Zuo/six-sigma-study-app/blob/main/apps/reader/public/content/books/agent-import-sample/manual.json" target="_blank" rel="noreferrer">
+              {en?"Sample workbook":"样例教材"} <ArrowUpRight size={16}/></a>}
+            {entry.id==="notice-workbench" && <a href={"/case-studies/"+entry.caseStudy+"?lang="+spot.lang}>
+              {en?"Case study":"查看案例"} <ArrowUpRight size={16}/></a>}
             {originalUrl&&<a href={originalUrl} target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight size={16}/></a>}
             <a href={more} data-chapter-return={more===home||undefined}
               onClick={more===home&&onReturn?e=>{if(plain(e)){e.preventDefault();onReturn(more);}}:undefined}>
@@ -170,7 +234,7 @@ export function ProjectRoom({id,lang,sample,onClose,onReturn}:RoomProps) {
             </a>
           </div>
         </div>
-        <ProjectExample id={entry.id} lang={spot.lang} step={choices[entry.id]??entry.start??0} pick={pick}/>
+        <ProjectExample id={entry.id} lang={spot.lang} step={step} pick={pick}/>
       </article>
     </div>
     <footer className={styles.foot}>

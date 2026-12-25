@@ -42,7 +42,7 @@ export function ProgramCard({ program, lang, earlier = false, onOpen }: {
     <span className={styles.cardFace}>
       <span className={styles.identityBlock}>
         <span className={styles.cardName} data-program-title="">{program.name[lang]}</span>
-        <span className={styles.cardSubtitle}>{(earlier ? program.product : program.application)[lang]}{program.route && " · " + program.route[lang]}</span>
+        <span className={styles.cardSubtitle}>{(earlier ? program.product : program.role??program.application)[lang]}{program.route && " · " + program.route[lang]}</span>
       </span>
       {!earlier && <span className={styles.cardProduct}>{program.product[lang]}</span>}
       <span className={styles.openIcon} aria-hidden="true"><ArrowUpRight size={18}/></span>

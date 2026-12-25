@@ -47,8 +47,8 @@
 .preview em:lang(zh-CN){font-size:clamp(31px,3.3vw,75px);letter-spacing:0}
 .preview svg{flex:none;color:var(--gold)}
 .list a{
-  font-size:clamp(17px,min(1.6vw,2.5svh),35px);font-weight:400;line-height:1.25;
-  height:clamp(36px,4.63svh,76px);display:flex;align-items:center;gap:clamp(14px,2vw,38px);
+  font-size:clamp(16px,min(1.4vw,2.24svh),32px);font-weight:400;line-height:1.25;
+  height:clamp(32px,3.86svh,69px);display:flex;align-items:center;gap:clamp(14px,2vw,38px);
   position:relative;color:#ebdece;border-bottom:1px solid var(--rule);
 }
 .list a small{font:400 clamp(11px,.88vw,16px)/1 var(--font-geist-mono),monospace;color:#baafa7;display:flex;align-items:center;gap:6px}
@@ -61,6 +61,11 @@
 .supplement{border-top:1px solid var(--rule);gap:clamp(20px,3vw,53px)}
 .supplement a{display:inline-flex;align-items:center;gap:8px;min-height:30px;font-size:15px}
 .supplement a:hover,.supplement svg{color:var(--gold)}
+@media(min-width:761px){
+  .grid{padding-block:clamp(12px,2.6svh,34px);}
+  .preview{position:sticky;top:12svh;}
+  .head,.supplement{padding-block:clamp(10px,1.8svh,35px);}
+}
 @media(max-width:960px){
   .grid{grid-template-columns:1.05fr 1fr;gap:6vw}
   .window{aspect-ratio:1.07}

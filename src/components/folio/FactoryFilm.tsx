@@ -98,7 +98,6 @@ export function selectFilmStation(index: number) {
 type Props = {
   lang: "en" | "zh" | null;
   choose: (lang: "en" | "zh") => void;
-  onProject: (index: number) => void;
 };
 function leg(from: number, destination: number): Move {
   const forward = destination > from;
@@ -156,7 +155,7 @@ function useCameraDrive(stage: RefObject<HTMLElement | null>, drive: RefObject<{
   }, [stage,drive,moving,file]);
 }
 
-export function FactoryFilm({ lang, choose, onProject }: Props) {
+export function FactoryFilm({ lang, choose }: Props) {
   const station = useSyncExternalStore(subscribeStation, readStation, () => 0);
   const canIntroduce = useSyncExternalStore(subscribeArrival,arrivalAllowed,() => true);
   const english = lang !== "zh";
@@ -374,7 +373,6 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
     ["View projects", "看项目"], ["Explore the simulator", "查看节拍仿真"], ["Open the notice workbench", "打开制单工作台"],
     ["Explore the factory ERP", "查看工厂 ERP"], ["Explore independent work", "查看独立作品"],
   ][station][english ? 0 : 1];
-  const onSurface = () => { if (station === 1) onProject(0); };
   const ambience = station === 0 ? "intro-0" : station === 1 ? "move-0" : null;
   const approach = allowArrival && !inside;
   function enter(language: "en" | "zh") {
@@ -425,7 +423,7 @@ export function FactoryFilm({ lang, choose, onProject }: Props) {
         <p>{stationCopy[station][english ? 0 : 1]}</p>
         <div className={styles.actions}>
           {first ? <a href="#contact" className={styles.secondary}>{workStatus[lang]} <ArrowDownRight size={16}/></a>
-            : <a href={projectUrl} onClick={onSurface} className={styles.secondary}>{projectLabel} <ArrowDownRight size={16}/></a>}
+            : <a href={projectUrl} className={styles.secondary}>{projectLabel} <ArrowDownRight size={16}/></a>}
         </div>
       </div>
       {lang && <div className={styles.transport}>

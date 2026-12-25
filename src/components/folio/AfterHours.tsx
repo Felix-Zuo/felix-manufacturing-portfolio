@@ -1,169 +1,98 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
-import { ArrowUpRight, Pause, Play } from "lucide-react";
-import { offHoursEntries, type Locale } from "./guidedShots";
-import { folioName } from "./folioIdentity";
-import { InlineFilm } from "./InlineFilm";
-import styles from "./AfterHours.module.css";
-import { usePanelTransition } from "./usePanelTransition";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, ArrowUpRight, Pause, Play } from "lucide-react";
+import { profileV2 } from "@/data/portfolio-v2";
+import type { Locale } from "./guidedShots";
+import { folioName, workStatus } from "./folioIdentity";
+import s from "./AfterHours.module.css";
 
-const art = "/portfolio/folio/after-hours/";
+const recording="/portfolio/folio/after-hours/side-a.mp3";
 
-// RMS amplitude of each equal-length interval of the local 7.5-second recording.
-const waveform = [
-  78,98,92,77,64,63,52,43,37,34,42,96,62,43,52,34,21,15,14,55,37,94,63,39,25,10,4,4,
-  93,100,90,75,65,57,48,39,34,32,42,96,63,43,63,44,30,22,15,53,35,94,63,39,24,10,4,4,
-  94,96,93,77,63,82,76,58,48,39,41,96,63,43,58,39,26,19,14,48,30,94,62,38,20,6,4,4,
-];
-
-const keyFromShot = (n: number) => Math.max(0, Math.min(offHoursEntries.length - 1, (Number.isFinite(n) ? Math.trunc(n) : 1) - 1));
-
-function Listening({ lang }: { lang: Locale }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const sleeve = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [error, setError] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const en = lang === "en";
-
-  useEffect(() => {
-    const player = audio.current;
-    if (!player || !sleeve.current) return;
-    const deck = sleeve.current;
-    let frame = 0;
-    const position = () => {
-      const fraction = Math.min(1, player.currentTime / 7.5);
-      deck.style.setProperty("--played", fraction.toFixed(5));
-      if (!player.paused && !player.ended) frame = requestAnimationFrame(position);
+function Player({lang}:{lang:Locale}){
+  const en=lang==="en";
+  const audio=useRef<HTMLAudioElement>(null);
+  const [playing,setPlaying]=useState(false);
+  const [error,setError]=useState(false);
+  const [progress,setProgress]=useState(0);
+  useEffect(()=>{
+    const player=audio.current!;
+    const pause=()=>{if(document.hidden)player.pause();};
+    const section=player.closest("footer")!;
+    // Adjacent camera stops share an edge. IntersectionObserver can still
+    // report isIntersecting on a zero-height contact rectangle.
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.intersectionRatio<.06 && !player.paused)player.pause();
+    },{threshold:[.06]});
+    observer.observe(section);
+    document.addEventListener("visibilitychange",pause);
+    return ()=>{
+      observer.disconnect();
+      document.removeEventListener("visibilitychange",pause);
+      player.pause();
     };
-    const update = () => {
-      cancelAnimationFrame(frame);
-      position();
-    };
-    player.addEventListener("playing", update);
-    player.addEventListener("pause", update);
-    player.addEventListener("seeked", update);
-    const pauseWhenHidden = () => { if (document.hidden) player?.pause(); };
-    const exhibit = player?.closest("[data-offhours]");
-    const observer = exhibit && typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) player?.pause();
-    }) : undefined;
-    if (exhibit) observer?.observe(exhibit);
-    document.addEventListener("visibilitychange", pauseWhenHidden);
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", pauseWhenHidden);
-      cancelAnimationFrame(frame);
-      player.removeEventListener("playing", update);
-      player.removeEventListener("pause", update);
-      player.removeEventListener("seeked", update);
-      player?.pause();
-    };
-  }, []);
-
-  async function toggle() {
-    const player = audio.current;
-    if (!player) return;
-    if (!player.paused) { player.pause(); return; }
+  },[]);
+  async function toggle(){
+    const player=audio.current!;
+    if(!player.paused){player.pause();return;}
     setError(false);
-    if (player.ended) player.currentTime = 0;
-    try { await player.play(); } catch { setError(true); }
+    if(player.ended)player.currentTime=0;
+    try {await player.play();} catch (error) {if(!document.hidden && !(error instanceof DOMException && error.name==="AbortError"))setError(true);}
   }
 
-  return <div ref={sleeve} className={styles.player} data-playing={playing}>
-    <button type="button" className={styles.platter} onClick={toggle}
-      aria-label={playing ? (en ? "Pause the record" : "暂停唱片") : (en ? "Play the record" : "播放唱片")}>
-      <span className={styles.disc} aria-hidden="true">
-        <span className={styles.label}><b>{folioName[lang]}</b><i>{en ? "Side A" : "A 面"}</i></span>
-      </span>
-      <span className={styles.sleeve} aria-hidden="true"><i>{en ? <>After<br/>hours</> : <>下班<br/>以后</>}</i><b>{en ? "Side A" : "A 面"}</b></span>
-    </button>
-    <div className={styles.audioTools}>
-      <button type="button" className={styles.action} aria-pressed={playing} onClick={toggle}>
-        {playing ? <Pause size={15} aria-hidden/> : <Play size={15} aria-hidden/>}
-        {playing ? (en ? "Pause" : "暂停") : (en ? "Have a listen" : "听听这段")}
-      </button>
-      <div className={styles.waveform} aria-hidden="true">{waveform.map((height, i) =>
-        <i key={i} style={{height:height+"%"}} data-past={i / waveform.length < elapsed / 7.5}/>)}</div>
-      <span className={styles.clock}>{elapsed.toFixed(1)} / 7.5 {en ? "s" : "秒"}</span>
+  return <div className={s.deck} data-playing={playing} data-turntable="">
+    <div className={s.wheel} data-vinyl="" aria-hidden="true">
+      <div className={s.alloy}/>
+      <div className={s.vinyl}/>
+      <div className={s.halo}/>
+      <div className={s.label}>
+        <span className={s.signature} />
+        <small>{en?"SIDE A":"A 面"}</small>
+      </div>
+      <div className={s.axle}/>
     </div>
-    <audio ref={audio} src={art+"side-a.mp3"} preload="none"
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-      onTimeUpdate={e => setElapsed(Math.min(7.5, e.currentTarget.currentTime))}/>
-    {error && <a href={art+"side-a.mp3"}>{en ? "Open the audio file" : "打开音频文件"}</a>}
+    <div className={s.tonearm} aria-hidden="true">
+      <div className={s.weight}/><div className={s.arm}/><div className={s.head}/><div className={s.base}/>
+    </div>
+    <button type="button" className={s.play} onClick={toggle} aria-pressed={playing}>
+      <svg viewBox="0 0 40 40" fill="none" width="42" height="42" aria-hidden>
+        <circle cx="20" cy="20" r="18" stroke="currentColor" opacity=".52"/>
+        <circle cx="20" cy="20" r="18" stroke="currentColor" strokeWidth="2" transform="rotate(-90 20 20)"
+          strokeDasharray="1" pathLength="1" strokeDashoffset={1-progress}/>
+      </svg>
+      {playing?<Pause size={15}/>:<Play size={15}/>}
+      <span>{playing?(en?"Pause":"暂停"):(en?"Play a few seconds":"听一小段")}</span>
+    </button>
+    <audio ref={audio} src={recording} preload="none" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
+      onEnded={()=>setPlaying(false)} onTimeUpdate={e=>{
+        const {duration,currentTime}=e.currentTarget;
+        if(duration>0)setProgress(Math.min(1,currentTime/duration));
+      }}/>
+    {error && <a href={recording}>{en?"Open the audio file":"打开音频文件"}</a>}
   </div>;
 }
 
-export function AfterHours({ lang, initialShot = 1 }: { lang: Locale; initialShot?: number }) {
-  const en = lang === "en";
-  const [choice, setChoice] = useState(() => keyFromShot(initialShot));
-  const [opened, setOpened] = useState(initialShot > 1);
-  const panel = usePanelTransition<HTMLDivElement>(choice);
-  const groupId = useId();
-
-  useEffect(() => {
-    const navigate = () => {
-      if (location.hash !== "#offhours") return;
-      const shot = Number(new URL(location.href).searchParams.get("shot") || 1);
-      setOpened(true);
-      setChoice(keyFromShot(shot));
-    };
-    window.addEventListener("hashchange", navigate);
-    window.addEventListener("popstate", navigate);
-    return () => {
-      window.removeEventListener("hashchange", navigate);
-      window.removeEventListener("popstate", navigate);
-    };
-  }, []);
-
-  function select(next: number) {
-    setOpened(true);
-    setChoice(next);
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("view") !== "read") return;
-    url.hash = "offhours";
-    url.searchParams.set("shot", String(next+1));
-    history.replaceState(history.state, "", url);
-  }
-
-  const current = offHoursEntries[choice];
-
-  return <section id="offhours" className={styles.section} lang={en ? "en" : "zh-CN"} aria-labelledby={groupId+"-title"} data-sleeve={choice}>
-    <div className={styles.wrap}>
-      <div ref={panel} className={styles.spread} data-offhours={choice+1} data-motion-stage="offhours-sheet" data-chapter-stop="" data-chapter-duration="1650">
-        <div className={styles.art}
-          data-opened={opened || undefined} onFocusCapture={() => setOpened(true)}>
-          {choice === 1
-            ? <Listening lang={lang}/>
-            : <InlineFilm key={choice} clip={current.file} english={en} alt={current.alt[lang]} describedBy={groupId+"-entry"}/>}
-          <div className={styles.sheetWindow} aria-hidden="true">
-            <div className={styles.contactSheet}>
-              {offHoursEntries.map(item => <Image key={item.file} alt="" draggable={false} loading="lazy"
-                src={"/portfolio/folio/chapters-75/mobile/" + item.file + "-end.webp"}
-                width={800} height={450} unoptimized/>)}
-            </div>
-          </div>
+export function AfterHours({lang}:{lang:Locale}){
+  const en=lang==="en";
+  return <footer id="contact" className={s.outro} aria-labelledby="signature" data-reading-static=""
+    data-motion-stage="contact-card" data-chapter-stop="" data-chapter-duration="2300">
+    <span id="offhours" className={s.bookmark} aria-hidden/>
+    <div className={s.scene}>
+      <Player lang={lang}/>
+      <div className={s.signed} data-signature="">
+        <div className={s.available}><i/>{workStatus[lang]}</div>
+        <h2 id="signature" translate="no">{folioName[lang]}</h2>
+        <p className={s.role}>{en?"Manufacturing operations & project management":"制造运营 · 工厂项目管理"}</p>
+        <div className={s.contacts}>
+          <a href={"mailto:"+profileV2.email}>{profileV2.email}<ArrowUpRight size={21}/></a>
+          <a href={profileV2.github} target="_blank" rel="noreferrer">GitHub<ArrowUpRight size={19}/></a>
         </div>
-        <div className={styles.caption}>
-          <h2 id={groupId+"-title"}>{en ? "After hours" : "下班以后"}</h2>
-          <fieldset className={styles.selector}>
-            <legend className={styles.sr}>{en ? "My interests" : "我的兴趣"}</legend>
-            {offHoursEntries.map((item,i) => <label key={item.file}>
-              <input type="radio" name={groupId} checked={choice === i} onChange={() => select(i)}/>
-              <Image src={"/portfolio/folio/chapters-75/mobile/" + item.file + "-end.webp"} alt=""
-                width={240} height={135} unoptimized draggable={false}/>
-              <span>{item.label[lang]}</span>
-            </label>)}
-          </fieldset>
-          <h3>{current.title[lang]}</h3>
-          <p id={groupId+"-entry"} aria-live="polite" aria-atomic="true">{current.body[lang]}</p>
-          {choice === 0 && <div className={styles.controls}>
-            <a href={"?lang="+lang+"&view=read&project=six-sigma-study#practice"}>{en ? "Explore Fly View" : "看看飞阅"}<ArrowUpRight size={15} aria-hidden/></a>
-          </div>}
-        </div>
+        <p className={s.personal}>
+          {en?"I like a clear desk, a good record and a few pages in another language. Some nights I end up tweaking my reading app."
+            :"我喜欢把桌面收拾干净，放点音乐，读几页外文书。有时读着读着，就去改阅读器了。"}
+        </p>
       </div>
     </div>
-  </section>;
+    <a href="#factory" className={s.return} data-home=""><ArrowUp size={16}/>{en?"Back to the factory":"回到工厂"}</a>
+  </footer>;
 }

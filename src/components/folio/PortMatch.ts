@@ -9,7 +9,7 @@ function ease(t: number, start: number, end: number) {
 type Lens = {x: number; y: number; scale: number; rotation: number};
 
 export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, height: number, light:boolean) {
-  const bench = desk.querySelector<HTMLElement>('[data-motion-stage="erp-order"]');
+  const bench = desk.querySelector<HTMLElement>('[data-docket]');
   const folder = bench?.querySelector<HTMLElement>("[data-late]");
   const camera = voyage.querySelector<SVGGElement>("[data-chart-camera]");
   const chart = camera?.ownerSVGElement;
@@ -50,22 +50,30 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
     const title = chart.parentElement?.previousElementSibling as HTMLElement|null;
     const controls = title ? [chart,title] : [chart];
     const opacities = controls.map(node=>node.style.opacity);
+    const labels = Array.from(voyage.querySelectorAll<HTMLElement>("[data-copy]"));
+    const leave = desk.querySelector<HTMLElement>("[data-copy]");
+    const labelAlphas=labels.map(node=>node.style.opacity),alpha=leave?.style.opacity??"";
     const edges = [y,width-x,height-y,x];
     const berth = [sea.top-top, width-sea.right, height-(sea.bottom-top), sea.left];
     return {
       draw(t:number) {
-        const part=ease(t,.04,.62), open=ease(t,0,.45), dock=ease(t,.28,.96);
+        const part=ease(t,.025,.56), open=ease(t,0,.41), dock=ease(t,.21,.94);
         const dx=(deskLens.x-x)*(1-dock), dy=(deskLens.y-y)*(1-dock);
         const inset=edges.map((edge,i)=>Math.max(0,mix(edge,berth[i],i%2?part:open))*(1-ease(t,.48,.975)));
         folder.style.transform=`translate3d(${-60 * part}%,${9 * part}%,0) rotate(${-1 - 4 * part}deg)`;
         voyage.style.transform=`translate3d(${dx}px,${dy}px,0)`;
         voyage.style.clipPath=`inset(${inset.join("px ")}px)`;
-        const readout=String(ease(t,.49,.88));
+        if(leave)leave.style.opacity=String(1-ease(t,.12,.48));
+        const type=String(ease(t,.74,.979));
+        labels.forEach(el=>{if(el.style.opacity!==type)el.style.opacity=type;});
+        const readout=String(ease(t,.53,.91));
         controls.forEach(node=>{if(node.style.opacity!==readout)node.style.opacity=readout;});
       },
       dispose(){
         folder.style.transform=paper;
         controls.forEach((node,i)=>{node.style.opacity=opacities[i];});
+        labels.forEach((el,i)=>{el.style.opacity=labelAlphas[i];});
+        if(leave)leave.style.opacity=alpha;
       }
     };
   }

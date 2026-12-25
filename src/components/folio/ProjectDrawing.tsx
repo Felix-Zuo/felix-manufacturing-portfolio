@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import styles from "./ProjectDrawing.module.css";
+import { countCards, cardQuantity, SealTray } from "./CountCards";
 
 type Props={id:string; step:number; english:boolean};
 const series=(length:number)=>Array.from({length},(_,i)=>i);
@@ -11,7 +12,30 @@ function Scale({x,y,r,n=96}:{x:number;y:number;r:number;n?:number}){
   }).join("");
   return <path d={path} fill="none" stroke="currentColor" opacity=".6"/>;
 }
+function Count({step,english}:Omit<Props,"id">) {
+  return <>
+    {countCards.map((card,i)=>{
+      const active=i===0 || step===3;
+      return <g key={card.area} transform={"translate("+(i*346+35)+" 83)"}>
+        <rect width="320" height="257" rx="4" fill="var(--field)" stroke="currentColor" strokeDasharray={active?"none":"7 6"}/>
+        <path d="M0 56H320M0 194H320" stroke="currentColor" opacity=".42"/>
+        <text x="18" y="36">{english?card.area:i?"线边货架":"仓库货架"}</text>
+        <text x="298" y="36" textAnchor="end" fill="var(--accent)">{active?cardQuantity(card):"—"}</text>
+        <g transform="translate(23 75) scale(1.58)" opacity={active?1:.09}>
+          <SealTray card={card}/>
+        </g>
+        <text x="18" y="233">{active
+          ? card.boxes+" × "+card.perBox+" + "+card.loose+" = "+cardQuantity(card)
+          : english?"Awaiting count":"等待线边提交"}</text>
+      </g>;
+    })}
+    <path d="M196 340V377H543V340M370 377V410" fill="none" stroke="currentColor" strokeDasharray={step===3?"none":"4 5"}/>
+    <circle cx="370" cy="377" r="6" fill="var(--accent)"/>
+  </>;
+}
+
 function Hub({step,english}:Omit<Props,"id">) {
+  if(step>=2)return <Count step={step} english={english}/>;
   return <>
     <g fill="none" stroke="currentColor" opacity=".46">
       <circle cx="348" cy="221" r="190"/><circle cx="348" cy="221" r="158" strokeDasharray="4 6"/>

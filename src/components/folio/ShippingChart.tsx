@@ -61,7 +61,7 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
       cancelAnimationFrame(frame);
       const progress = stage.style.getPropertyValue("--chapter-progress");
       if (waypoint === null) {
-        const clock = !progress || motion.matches ? stops[1] : Number(progress);
+        const clock = !progress || motion.matches ? stops[2] : Number(progress);
         if (clock !== position.current) render(clock);
         return;
       }

@@ -59,7 +59,10 @@ export function bindChapterInputs(root: HTMLElement, step: (direction: Direction
   }
   function touchstart(e: TouchEvent) {
     if (e.touches.length !== 1 || excluded(e.target) ||
-      (e.target instanceof Element && e.target.closest(editable))) { contact = null; return; }
+      (e.target instanceof Element && e.target.closest(editable) && !e.target.closest('input[type="checkbox"],input[type="radio"]'))) {
+      contact = null;
+      return;
+    }
     const t = e.touches[0];
     contact = { x:t.clientX, y:t.clientY, claimed:false };
   }

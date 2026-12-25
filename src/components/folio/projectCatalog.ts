@@ -1,4 +1,5 @@
 import type { Locale } from "./guidedShots";
+import { counted } from "./CountCards";
 
 const t=(en:string,zh:string)=>({en,zh});
 type Copy=ReturnType<typeof t>;
@@ -17,10 +18,12 @@ export const catalog:Entry[]=[
     title:t("Will the seals arrive in time?","油封能赶上装配吗？"),
     body:t("I built the planning and counting tools for a bearing plant. A part in transit only counts if it can make the build date. Here, 120 hubs need one seal each, plus eight spares.",
       "我给轴承厂做了物料计划和盘点工具。在途的料赶不上装配日，就不能算进可用库存。这批 120 套轮毂每套用一只油封，还要留 8 只备用。"),
-    prompt:t("Delivery of 64 seals","64 只油封到货日"),start:1,
+    prompt:t("Seal delivery dates and count cards","油封到货日与盘点卡"),start:1,
     scenarios:[
       sample(t("15 Apr","4 月 15 日"),"+16",t("spare","只结余"),t("The delivery arrives before the 16 April build. With 80 in stock and 64 more arriving, there are 16 to spare.","16 日装配前，库存 80 只加到货 64 只，备足 128 只后仍有结余。")),
-      sample(t("18 Apr","4 月 18 日"),"−48",t("short","只缺口"),t("Only 80 are available on the 16th. At 25 to a pack, the gap takes two packs to cover.","16 日只能用上库存的 80 只。每包 25 只，缺的 48 只需要两包才能补齐。"))
+      sample(t("18 Apr","4 月 18 日"),"−48",t("short","只缺口"),t("Only 80 are available on the 16th. At 25 to a pack, the gap takes two packs to cover.","16 日只能用上库存的 80 只。每包 25 只，缺的 48 只需要两包才能补齐。")),
+      sample(t("Stores count","仓库盘点"),String(counted(false)),count,t("The stores team counted two full trays of 25 and four loose seals. The line-side count is still due.","仓库有两整箱，每箱 25 件，另有散件 4 件。线边的卡还没交。")),
+      sample(t("Both counts","两区合计"),String(counted(true)),count,t("The second card adds a box of 25 and six loose seals. A reviewer checks both records before posting the count.","线边有一箱 25 件和散件 6 件。把两张盘点卡一起复核，确认后再调整库存。"))
     ]
   },
   {
@@ -30,13 +33,13 @@ export const catalog:Entry[]=[
      "我把船司动态、港口记录和天气、节假日、港口公告放在一起看。遇到延误，能早点问清靠泊时间，给收货和提箱留出余地。"),
     prompt:t("Blue Fern · port log","蓝蕨号 · 港口记录"),live:"https://shipping-control-tower.vercel.app/",
     scenarios:[
-      sample(t("Under way","在途"),"03:15",t("17 Jun","6 月 17 日"),t("Departure confirmed. The dashed route is an estimate until a new position comes in.","船司确认开航。下一条船位报告到来前，虚线表示预计航线。")),
+      sample(t("Under way","在途"),"03:15",t("16 Jun","6 月 16 日"),t("Departure confirmed. The dashed route is an estimate until a new position comes in.","船司确认开航。下一条船位报告到来前，虚线表示预计航线。")),
       sample(t("Overdue","逾期"),"+6",t("hours","小时"),t("No berth record at 14:00. The terminal is on holiday hours. I’d check the berth window with the agent.","14 点仍无靠泊记录。码头按假期作业时间运行，我会先跟船代确认泊位。")),
       sample(t("In port","抵港"),"16:00",t("18 Jun","6 月 18 日"),t("The 16:00 report confirms arrival at 15:20. Berthing and unloading still need confirmation before pickup.","16 点的港口记录确认船已在 15:20 抵港。派车提箱前，还得问清靠泊和卸货时间。"))
     ]
   },
   {
-    id:"takt-simulator",section:"work",shot:1,name:t("Line simulation","节拍仿真"),
+    id:"takt-simulator",section:"work",shot:1,start:2,name:t("Line simulation","节拍仿真"),
     title:t("Which machine sets the pace?","哪台机床决定产量？"),
     body:t("I modelled machining, transfer and buffers so I could test a change before moving equipment. In this simplified line the other stations take 20 and 24 seconds per part.",
       "我把加工、搬运和工序间的缓存放进仿真器，先试算，再决定要不要动设备。这里用三道工序举例，前后两站分别用时 20 秒和 24 秒。"),
@@ -72,7 +75,7 @@ export const catalog:Entry[]=[
     ]
   },
   {
-    id:"ops-platform",section:"practice",name:t("Order release","营运决策平台"),
+    id:"ops-platform",section:"practice",start:5,name:t("Order release","营运决策平台"),
     title:t("Can we release this order?","这张订单能放行吗？"),
     body:t("I brought the evidence for six release checks into one view. Each open question has an owner, and the final decision stays with the operations manager.",
       "我把订单放行前的六项检查放在同一页。没确认的事项能找到负责人，最后由营运经理决定是否放行。"),
@@ -87,15 +90,14 @@ export const catalog:Entry[]=[
     ]
   },
   {
-    id:"six-sigma-study",section:"practice",name:t("Fly View","飞阅 Fly View"),
-    title:t("I keep the whole sentence.","记单词，也记住那句话。"),
-    body:t("I built a bilingual Android reader so I could take the sentence, page and book into my next review. The interval changes with how well I remember the phrase.",
-      "学语言时，我总想看看一个词当时是怎么用的。于是我给双语阅读器做了词卡，把原句、书名和页码一起留下，再按记忆程度安排复习。"),
-    prompt:t("Recall · review gate","记忆程度 · review gate"),repo:"six-sigma-study-app",
+    id:"data-pocket-lab",section:"practice",name:t("Pocket Lab","工厂数据口袋手册"),
+    title:t("What’s inside a part number?","一个料号里藏着什么？"),
+    body:t("I made an offline Android guide to factory data. In this example, following a subassembly down one level reveals the parts that go into it.",
+      "我把工厂数据里常见的概念做成离线手册。用这里的物料清单做例子，点开组件，就能再往下看一层。"),
+    prompt:t("Bill of materials","物料清单"),repo:"factory-data-pocket-lab",live:"https://github.com/Felix-Zuo/factory-data-pocket-lab/releases/tag/v0.4.0",
     scenarios:[
-      sample(t("Again","没记住"),"10",minutes,t("A new card studied at 10:00 comes back at 10:10.","上午 10 点刚学的新词卡，10:10 就会再见面。")),
-      sample(t("Fuzzy","有点模糊"),"15",minutes,t("A little familiar? Come back to the original sentence at 10:15.","有点眼熟，10:15 再回原句里看一次。")),
-      sample(t("Got it","记住了"),"2",t("days","天"),t("A card remembered on 12 January returns on 14 January at 10:00.","1 月 12 日记住的词卡，下一次复习是 1 月 14 日 10 点。"))
+      sample(t("Product","成品"),"P-100",t("product","成品"),t("The finished product contains an assembly, a housing and screws.","成品由组件、外壳和螺钉组成。")),
+      sample(t("Assembly","组件"),"S-200",t("assembly","组件"),t("The subassembly calls for a chip, a circuit board and solder.","把组件展开，下一层是芯片、电路板和焊料。"))
     ]
   },
   {
@@ -111,14 +113,15 @@ export const catalog:Entry[]=[
     ]
   },
   {
-    id:"data-pocket-lab",section:"practice",name:t("Pocket Lab","工厂数据口袋手册"),
-    title:t("What’s inside a part number?","一个料号里藏着什么？"),
-    body:t("I made an offline Android guide to factory data. In this example, following a subassembly down one level reveals the parts that go into it.",
-      "我把工厂数据里常见的概念做成离线手册。用这里的物料清单做例子，点开组件，就能再往下看一层。"),
-    prompt:t("Bill of materials","物料清单"),repo:"factory-data-pocket-lab",live:"https://github.com/Felix-Zuo/factory-data-pocket-lab/releases/tag/v0.4.0",
+    id:"six-sigma-study",section:"practice",name:t("Fly View","飞阅 Fly View"),
+    title:t("I keep the whole sentence.","记单词，也记住那句话。"),
+    body:t("I built a bilingual Android reader so I could take the sentence, page and book into my next review. The interval changes with how well I remember the phrase.",
+      "学语言时，我总想看看一个词当时是怎么用的。于是我给双语阅读器做了词卡，把原句、书名和页码一起留下，再按记忆程度安排复习。"),
+    prompt:t("When to review the word","下次复习时间"),repo:"six-sigma-study-app",
     scenarios:[
-      sample(t("Product","成品"),"P-100",t("product","成品"),t("The finished product contains an assembly, a housing and screws.","成品由组件、外壳和螺钉组成。")),
-      sample(t("Assembly","组件"),"S-200",t("assembly","组件"),t("The subassembly calls for a chip, a circuit board and solder.","把组件展开，下一层是芯片、电路板和焊料。"))
+      sample(t("Again","没记住"),"10",minutes,t("A new card studied at 10:00 comes back at 10:10.","上午 10 点刚学的新词卡，10:10 就会再见面。")),
+      sample(t("Fuzzy","有点模糊"),"15",minutes,t("A little familiar? Come back to the original sentence at 10:15.","有点眼熟，10:15 再回原句里看一次。")),
+      sample(t("Got it","记住了"),"2",t("days","天"),t("A card remembered on 12 January returns on 14 January at 10:00.","1 月 12 日记住的词卡，下一次复习是 1 月 14 日 10 点。"))
     ]
   }
 ];
@@ -131,6 +134,10 @@ export function readSample(entry:Entry,value:unknown){
 }
 export function anchorFor(entry:Entry,lang:Locale,sample?:number){
   const query=new URLSearchParams({lang});
+  if(entry.id==="erp" && sample!==undefined && sample>=2){
+    query.set("shot",String(sample-1));
+    return "/?"+query+"#stocktake";
+  }
   if(entry.shot)query.set("shot",String(entry.shot));
   if(sample!==undefined && (entry.id==="erp"||entry.id==="shipping"))query.set("shot",String(sample+1));
   if(entry.section==="practice")query.set("project",entry.id);

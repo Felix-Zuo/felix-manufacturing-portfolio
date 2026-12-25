@@ -67,13 +67,7 @@
 .scope :is(
   :global(#factory) a[href="#contact"],
   :global(#shipping) a[data-reveal],
-  :global(#profile) a[href="#contact"],
-  :global(#work) button:not([role="tab"]),
-  :global(#work) a[href^="https://"]:first-of-type,
-  :global(#practice) article button:not([aria-pressed]),
-  :global(#judgment) article a:first-of-type,
-  :global(#offhours) [data-offhours] a,
-  :global(#offhours) [data-offhours] button[aria-pressed]
+  :global(#profile) a[href="#contact"]
 ) {
   --folio-magnet: 1;
   position: relative;

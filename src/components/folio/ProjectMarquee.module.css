@@ -23,17 +23,17 @@
 .track { display: flex; width: max-content; }
 .lane { flex: none; display: flex; margin: 0; padding: 0; list-style: none; }
 .lane + .lane { display: none; }
-.item { width: max(204px, 18cqw); }
+.item { width: max(219px, 19.5cqw); }
 .card {
   box-sizing: border-box;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
-  min-height: 126px;
-  padding: 17px clamp(18px, 2vw, 30px);
+  height:100%; min-height:125px;
+  padding: 15px clamp(16px,1.35vw,23px);
   border: 0;
   border-inline-end: 1px solid var(--rail-rule);
   background: transparent;
@@ -43,10 +43,9 @@
 }
 button.card { cursor: pointer; }
 button.card:focus-visible { outline: 2px solid var(--rail-accent); outline-offset: -3px; }
-.mark { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; height: 32px; margin-block-end: 10px; }
-.name { font-weight: 570; font-size: clamp(16px,1.4vw,20px); letter-spacing: -.035em; }
-.project { font-size: 14px; font-weight: 590; line-height: 1.4; }
-.part { color: var(--folio-muted, #665e57); font-size: 12px; line-height: 1.5; }
+.drawing { display:block; width:79px; height:32px; margin-bottom:11px; }
+.name { display:block; font-weight:570; line-height:1.18; font-size:clamp(16px,1.18vw,19px); letter-spacing:-.026em; text-wrap:balance; }
+.part { margin-top:4px; color:var(--folio-muted, #665e57); font-size:12px; line-height:1.38; text-wrap:balance; }
 .arrow { position: absolute; top: 17px; right: 13px; color: var(--rail-accent); opacity: 0; }
 .control {
   position: absolute;
@@ -87,8 +86,8 @@ button.card:focus-visible { outline: 2px solid var(--rail-accent); outline-offse
 @media (max-width: 600px) {
   .item { width: 185px; }
   .card { min-height: 113px; padding-inline: 17px; }
-  .mark { margin-bottom: 8px; }
-  .project { font-size: 13px; }
+  .drawing {width:67px;height:27px;margin-bottom:8px;}
+  .name {font-size:15px;}
 }
 @media (prefers-reduced-motion: reduce), print {
   .viewport { overflow: visible; margin-inline-end: 0; }
@@ -101,6 +100,7 @@ button.card:focus-visible { outline: 2px solid var(--rail-accent); outline-offse
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) {
   .lane { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card { min-height: 105px; padding-inline: 12px; }
+  .name, .part {overflow-wrap:anywhere;}
 }
 
 @media (min-width:960px) and (max-height:840px) {

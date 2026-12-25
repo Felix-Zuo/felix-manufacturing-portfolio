@@ -59,7 +59,8 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
   type Way = -1|1;
   type Spot = {y:number; offset:number; plane:HTMLElement; stage?:Stage};
   type Follower = {stage:Stage; start:number; end:number};
-  type Journey = {a:Spot;b:Spot;followers:Follower[];camera:ReturnType<typeof studioCamera>|null; dir:Way; cursor:number; last:number; speed:number; duration:number; anchor:number; overlap:number; reveal:boolean};
+  type Departure = {plane:HTMLElement; elapsed:number};
+  type Journey = {leaving:Departure|null; a:Spot;b:Spot;followers:Follower[];camera:ReturnType<typeof studioCamera>|null; dir:Way; cursor:number; last:number; speed:number; duration:number; anchor:number; overlap:number; reveal:boolean};
   const factory=page.querySelector<HTMLElement>("#factory")!;
   let stages:Stage[]=[], spots:Spot[]=[], mast=66;
   let journey:Journey|null=null;
@@ -225,10 +226,11 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
       journey=null;
       if(dirty)measure(arrival);
       else if(j.dir===-1 && j.camera)window.scrollTo({top:arrival.y,behavior:"instant"});
-      const play=j.dir===1 && j.reveal && spots.find(s=>s.plane===arrival.plane)?.stage;
+      const returning=j.leaving?.plane===arrival.plane;
+      const play=(returning || (j.dir===1 && j.reveal)) && spots.find(s=>s.plane===arrival.plane)?.stage;
       if(play){
         visited.add(play.el);
-        present(play,overlap,now);
+        present(play,returning ? j.leaving!.elapsed : overlap,now);
       }
       if(queued) {
         const dir=queued;queued=0;
@@ -278,23 +280,30 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     const cross=a.plane!==b.plane;
     // The local animation never locks the next gesture. Its current pose is
     // retained during departure, so interrupted shots do not pop to the end.
+    // A U-turn before arrival should return to the frame we left and
+    // resume it, not flash the finished drawing or restart its first frame.
+    const leaving=showing && source.stage?.el===showing.stage.el && cross
+      ? {plane:source.plane,elapsed:Math.max(0,Math.min(showing.duration,performance.now()-showing.start))}
+      : null;
     if(showing) visited.add(showing.stage.el);
     showing=null;queued=0;
     releaseLayer();
     const tag=b.plane.dataset.plane||b.plane.id;
     const duration= !cross ? Math.min(500,220+Math.abs(b.y-a.y)*.45):
       a.plane===factory?1160:tag==="hub-specimen"?1230:tag==="shipping"?1160:
-      ["work","practice","experience","profile","judgment","study","offhours","contact"].includes(tag)?970:860;
+      b.plane.hasAttribute("data-exhibit")?(tag==="reader"||tag==="simulation"?1050:930):
+      tag==="management"?1160:tag==="erp"?1080:tag==="stocktake"?1090:tag==="contact"?1250:tag==="study"?1170:tag==="profile"?1190:tag==="experience"?1090:860;
     const reveal=cross && direction===1 && !!dest.stage && !visited.has(dest.stage.el);
     if(cross && !reveal && dest.stage) {
       visited.add(dest.stage.el);
       paint(dest.stage,1);
     }
     const overlap=reveal && dest.stage && tag!=="hub-specimen"
-      ? tag==="profile"?Math.min(duration*.96,durationOf(dest.stage)*.7)
+      ? dest.plane.hasAttribute("data-exhibit") ? Math.min(duration*.57,durationOf(dest.stage)*.27)
+        :tag==="profile"?Math.min(duration*.96,durationOf(dest.stage)*.7)
         :Math.min(duration*(tag==="shipping" ? .26 : .48),durationOf(dest.stage)*.2) : 0;
     if(reveal && dest.stage)paint(dest.stage,0);
-    if(reveal && ["judgment","study","offhours","contact"].includes(tag)){
+    if(reveal && ["study","contact"].includes(tag)){
       // Retain the incoming surface through its local motion, then release
       // it. Dropping both composited planes on the same frame caused a hitch.
       arriving=dest.plane;
@@ -316,7 +325,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     });
     const camera=cross?studioCamera(page,a.plane,b.plane,mast,a.offset,b.offset):null;
     camera?.draw(direction===1?0:1);
-    journey={a,b,camera,followers,dir:direction,cursor:direction===1?0:1,last:performance.now(),speed:1,duration,anchor:scrollY,overlap,reveal};
+    journey={leaving,a,b,camera,followers,dir:direction,cursor:direction===1?0:1,last:performance.now(),speed:1,duration,anchor:scrollY,overlap,reveal};
     request();return true;
   }
   function settleLink(){

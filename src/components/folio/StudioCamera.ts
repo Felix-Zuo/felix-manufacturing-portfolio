@@ -1,5 +1,7 @@
 import { framePlayer } from "./hubFrames";
 import { closingMatch } from "./ClosingMatch";
+import { printMatch } from "./PrintMatch";
+import { planningMatch } from "./PlanningMatch";
 import { portMatch } from "./PortMatch";
 
 type Move = {draw(t:number):void; dispose():void};
@@ -117,92 +119,123 @@ function orbit(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
   };
 }
 
-// A live chart, screen or photographic print acts as the hinge. Both
-// surround and subject travel through the same point at the optical join.
+// The marked word in the open book is "shift". Its highlight opens into
+// the real factory clip. Only one native-size crop changes; enlarging two
+// pages plus a second circular mask caused long frames on software renderers.
 function carry(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|null {
-  const pairs:Record<string,[string,string]> = {
-    work:['[data-chart-camera]','[role=tabpanel]:not([hidden]) figure a'],
-    practice:['[role=tabpanel]:not([hidden]) figure a','[data-motion-stage="project-sample"]'],
-    profile:['[data-motion-stage="project-sample"]','[data-inline-film] > div:first-child'],
-    experience:['[data-inline-film] > div:first-child','[data-motion-stage="career-timeline"] > :first-child > div[aria-hidden]']
-  };
-  const pair=pairs[b.id];
-  if(!pair||w<900) return null;
-  const src=a.querySelector(pair[0]),dst=b.querySelector(pair[1]);
-  if(!src || !dst)return null;
-  const first=src.closest('svg')??src;
-  const rect=(node:Element)=>{
-    const r=node.getBoundingClientRect();
-    return {w:r.width,h:r.height,x:r.left+r.width/2,y:r.top-top+r.height/2};
-  };
-  const u=rect(first), v=rect(dst);
-  if(Math.min(u.w,v.w)<180||Math.min(u.h,v.h)<110)return null;
-  const turn=b.id==="practice", print=b.id==="experience", index=b.id==="profile";
-  const midX=w*(index ? .685 : print ? .54 : .5),midY=h*(index ? .42 : .5);
-  const magnify=index ? 1.25 : print ? .74 : 1.6;
-  const joinW=Math.max(u.w,v.w)*magnify;
-  const joinH=Math.min(h*1.15,joinW*.59);
-  // Preserve image aspect on both sides. Only the framing rectangle changes.
-  const pose=(r:typeof u,k:number,angle:number)=>{
-    const scale=mix(1,Math.max(joinW/r.w,joinH/r.h),k);
-    return `translate3d(${mix(r.x,midX,k)}px,${mix(r.y,midY,k)}px,0) perspective(${w*1.8}px) rotateY(${angle}deg) scale(${scale}) translate3d(${-r.x}px,${-r.y}px,0)`;
-  };
-  const oldHeight=a.offsetHeight,newHeight=b.offsetHeight;
-  const titles = (print||index) ? Array.from(a.querySelectorAll<HTMLElement>(
-    print?'[data-motion-stage="profile-aperture"] > :first-child, [data-inline-film] > :last-child':
-    'article > :first-child, nav, h2'
-  )) : [];
-  const save = titles.map(el=>el.style.opacity);
-  const incomingTitles=index?Array.from(b.querySelectorAll<HTMLElement>(
-    '[data-motion-stage="profile-aperture"] > :first-child,[data-inline-film] > :last-child,[data-motion-stage="profile-evidence"]'
-  )):[];
-  const after=incomingTitles.map(el=>el.style.opacity);
-  const windowAt=(r:typeof u,p:number,height:number)=>`inset(${(r.y-r.h*.5)*p}px ${(w-r.x-r.w*.5)*p}px ${(height-r.y-r.h*.5)*p}px ${(r.x-r.w*.5)*p}px round ${p*6}px)`;
-  if(turn) {
-    // The right side of the monitor and the left side of the next page share
-    // a spine. At mid-turn both faces occupy real screen area, never two edges.
-    const width=Math.min(w*.78,Math.max(u.w,v.w)*1.12);
-    const spine=(x:number,y:number,r:typeof u,angle:number,side:number,amount:number)=>{
-      const scale=mix(1,Math.min(width/r.w,h*.83/r.h),amount);
-      return `translate3d(${x}px,${y}px,0) perspective(${w*1.76}px) rotateY(${angle}deg) scale(${scale}) translate3d(${-r.x-side*r.w/2}px,${-r.y}px,0)`;
+  if(b.id!=="profile" && b.id!=="experience")return null;
+  const identities='[data-motion-stage="profile-aperture"] > :first-child,[data-inline-film] > :last-child';
+  const covers=(plane:HTMLElement,selector:string)=>{
+    const nodes=Array.from(plane.querySelectorAll<HTMLElement>(selector));
+    const before=nodes.map(el=>({opacity:el.style.opacity,translate:el.style.translate}));
+    return {
+      fade(k:number,drift:number){
+        nodes.forEach((node,i)=>{
+          const n=band(k,i*.045,1);
+          node.style.opacity="calc("+(1-n)+" * var(--ink-opacity,1))";
+          node.style.translate="0 "+(drift*n)+"px";
+        });
+      },
+      restore(){nodes.forEach((el,i)=>Object.assign(el.style,before[i]));}
     };
+  };
+  const box=(el:HTMLElement)=>{
+    const r=el.getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.top+r.height/2-top,w:r.width,h:r.height};
+  };
+  if(b.id==="profile"){
+    const book=a.querySelector<HTMLElement>("[data-artwork]");
+    const ink=book?.querySelector<HTMLElement>("mark");
+    const media=b.querySelector<HTMLElement>("[data-inline-film] > :first-child");
+    if(!book || !ink || !media)return null;
+    const mark=box(ink),frame=box(media);
+    if(mark.w<4 || mark.y<0 || mark.y>h)return null;
+    const x=mark.x,y=Math.min(mark.y,frame.y+frame.h*.24);
+    const bounds=book.getBoundingClientRect(),height=b.offsetHeight;
+    const leave=covers(a,"[data-copy],[data-extras],figcaption");
+    const enter=covers(b,identities);
+    const {transform,transformOrigin,willChange}=book.style;
+    book.style.transformOrigin=(x-bounds.left)+"px "+(mark.y+top-bounds.top)+"px";
+    book.style.willChange="transform";
     return {draw(t){
-      const fold=band(t,0,.46), unfold=1-band(t,.54,1);
-      const x=mix(mix(u.x+u.w/2,w*.5,fold),v.x-v.w/2,1-unfold);
-      const y=mix(mix(u.y,h*.5,fold),v.y,1-unfold);
-      const turn=88*band(t,.015,.985);
-      a.style.transform=spine(x,y,u,-turn,1,fold);
-      b.style.transform=spine(x,y,v,88-turn,-1,unfold);
-      a.style.clipPath=windowAt(u,band(t,0,.26),oldHeight);
-      b.style.clipPath=windowAt(v,1-band(t,.74,1),newHeight);
-      a.style.opacity=String(1-band(t,.68,.85));
-      b.style.opacity=String(band(t,.15,.32));
-    },dispose(){}};
+      const k=band(t,0,.79),across=1-band(t,.016,.79),down=1-band(t,.105,.94);
+      const half=mark.w*.51,line=mark.h*.31;
+      // Grow first along the printed line, then above and below its baseline.
+      const mask=[(y-line)*down,(w-x-half)*across,(height-y-line)*down,(x-half)*across];
+      b.style.clipPath="inset("+mask.join("px ")+"px round "+(3*across)+"px)";
+      b.style.opacity=String(band(t,.008,.11));
+      if(mark.y!==y)b.style.transform="translate3d(0,"+((mark.y-y)*(1-k))+"px,0)";
+      book.style.transform="rotate("+(k*3.45)+"deg) scale("+(1+.13*k)+")";
+      leave.fade(band(t,0,.37),-32);
+      enter.fade(1-band(t,.55,.97),24);
+    },dispose(){
+      Object.assign(book.style,{transform,transformOrigin,willChange});
+      leave.restore();enter.restore();
+    }};
   }
-  if(print) {a.style.zIndex="3";b.style.zIndex="2";}
+  // Frame the footage itself as the timeline print. The destination page
+  // stays put so names and dates never scale across the masthead.
+  const media=a.querySelector<HTMLElement>("[data-inline-film] > :first-child");
+  const print=b.querySelector<HTMLElement>("[data-chronicle]");
+  if(!media || !print)return null;
+  const src=box(media),dst=box(print);
+  if(Math.min(src.w,dst.w)<140 || dst.y>h || !src.h || !dst.h)return null;
+  const scale=Math.max(dst.w/src.w,dst.h/src.h);
+  const cropW=dst.w/scale,cropH=dst.h/scale;
+  const edges=[src.y-cropH/2,w-src.x-cropW/2,a.offsetHeight-src.y-cropH/2,src.x-cropW/2];
+  const leave=covers(a,identities);
+  const enter=covers(b,"h2, h2 + p, [data-career]");
+  a.style.zIndex="4";
   return {draw(t){
-    const left=band(t,0,.63),right=1-band(t,.36,1);
-    const curve=Math.sin(Math.PI*t);
-    const roll=index?-9:print?12:4;
-    titles.forEach(node=>{node.style.opacity=String(1-band(t,0,.26));});
-    incomingTitles.forEach(node=>{node.style.opacity=String(band(t,.68,.97));});
-    a.style.transform=pose(u,left,curve*roll);
-    b.style.transform=pose(v,right,curve*roll);
-    if(print) {
-      // The plant seen behind the portrait becomes a print in the timeline.
-      b.style.opacity=String(band(t,0,.35));
-      a.style.clipPath=windowAt(u,band(t,.04,.51),oldHeight);
-      a.style.opacity=String(1-band(t,.43,.77));
-    } else {
-      const iris=1-band(t,.45,.99);
-      b.style.clipPath=windowAt(v,iris,newHeight);
-      b.style.opacity=String(index?band(t,.32,.44):band(t,.31,.55));
-      a.style.opacity=String(1-band(t,.6,.93));
+    const k=band(t,.02,.90),s=mix(1,scale,k),arc=Math.sin(k*Math.PI);
+    const dx=mix(src.x,dst.x,k)-src.x*s;
+    const dy=mix(src.y,dst.y,k)-src.y*s-arc*h*.047;
+    a.style.transform="translate3d("+dx+"px,"+dy+"px,0) scale("+s+")";
+    a.style.clipPath="inset("+edges.map(px=>Math.max(0,px*k)).join("px ")+"px)";
+    a.style.opacity=String(1-band(t,.68,.96));
+    leave.fade(band(t,0,.28),-24);
+    enter.fade(1-band(t,.35,1),34);
+  },dispose(){leave.restore();enter.restore();}};
+}
+
+// The plan and count cards sit on the same photographed desk. The lens
+// stays put while one stack leaves and the next slides under the caliper.
+function swapDockets(a:HTMLElement,b:HTMLElement,registered:boolean):Move|null {
+  const left=a.querySelector<HTMLElement>("[data-late]");
+  const right=b.querySelector<HTMLElement>("[data-late]");
+  const old=a.querySelector<HTMLElement>("[data-copy]");
+  const next=b.querySelector<HTMLElement>("[data-copy]");
+  if(!left||!right||!old||!next)return null;
+  const nodes=[left,right,old,next];
+  if(registered)b.dataset.overlaySheet="";
+  const saved=nodes.map(el=>({translate:el.style.translate,rotate:el.style.rotate,opacity:el.style.opacity}));
+  return {
+    draw(t){
+      const lift=band(t,.05,.86),place=1-band(t,.09,.97);
+      const out=band(t,.03,.44),into=1-band(t,.47,.97);
+      // Pass the second sheet *over* the first. Their desk stays stationary.
+      // On narrow screens they occupy different rows and cross at the edge.
+      left.style.translate=(-31*lift)+"% "+(-40*lift)+"%";
+      left.style.rotate=(-14*lift)+"deg";
+      left.style.opacity=String(1-band(t,.44,.80));
+      right.style.translate=(53*place)+"% "+(24*place)+"%";
+      right.style.rotate=(12*place)+"deg";
+      right.style.opacity=String(band(t,.03,.43));
+      old.style.translate="0 "+(-32*out)+"px";
+      old.style.opacity=String(1-out);
+      next.style.translate="0 "+(39*into)+"px";
+      next.style.opacity=String(1-into);
+      if(registered)b.style.setProperty("--desk-exposure",String(band(t,.75,.99)));
+      else b.style.opacity=String(band(t,.18,.71));
+    },
+    dispose(){
+      nodes.forEach((el,i)=>Object.assign(el.style,saved[i]));
+      if(registered){
+        delete b.dataset.overlaySheet;
+        b.style.removeProperty("--desk-exposure");
+      }
     }
-  },dispose(){
-    titles.forEach((node,i)=>{node.style.opacity=save[i];});
-    incomingTitles.forEach((node,i)=>{node.style.opacity=after[i];});
-  }};
+  };
 }
 
 function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number,light:boolean):Move {
@@ -214,11 +247,10 @@ function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number,light:b
       [box.left+box.width/2,Math.min(h*.78,Math.max(h*.22,box.top-top+box.height/2))]:[w*fx,h*fy];
   };
   const [x,y]= id==="market-atlas"?focus("[data-hub-plate]",.73,.48):
-    id==="work"?focus("[data-chart-camera]",.39,.5):
-    id==="profile"?focus('[data-motion-stage="project-sample"]',.69,.46):
+    id==="profile"?focus('[data-artwork]',.69,.46):
     id==="experience"?focus('[data-inline-film]',.68,.4):[cx,cy];
   const radius=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
-  const book=id==="practice"||id==="management";
+  const book=id==="management";
   if(light && id==="market-atlas") {
     // Register the map's centre with the bearing, then open the page around
     // it. Separate the two sets of titles so labels never cross in the hole.
@@ -242,15 +274,12 @@ function change(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number,light:b
   }
   return {draw(t) {
     const outgoing=a.style, incoming=b.style, p=1-t;
-    if(id==="market-atlas" || id==="work") {
-      // Lens through the flange, then later through the harbour chart.
-      const through=id==="market-atlas";
-      outgoing.transform=pivot(x,y,`scale(${1+(through?1.26:.8)*t*t}) rotate(${t*(through?9:-6)}deg)`);
-      incoming.transform=pivot(x,y,`scale(${1+.47*p}) rotate(${p*(through?-5:3)}deg)`);
-      incoming.clipPath=through ? `circle(${t*radius*1.06}px at ${x}px ${y}px)` :
-        `ellipse(${w*t*1.25}px ${h*t*t*1.6}px at ${x}px ${y}px)`;
+    if(id==="market-atlas") {
+      outgoing.transform=pivot(x,y,`scale(${1+1.26*t*t}) rotate(${t*9}deg)`);
+      incoming.transform=pivot(x,y,`scale(${1+.47*p}) rotate(${p*-5}deg)`);
+      incoming.clipPath=`circle(${t*radius*1.06}px at ${x}px ${y}px)`;
     } else if(book) {
-      const side=id==="practice"?1:-1;
+      const side=-1;
       outgoing.transform=pivot(cx,cy,`perspective(${w*1.55}px) translate3d(${-side*t*w*.26}px,0,${-t*w*.16}px) rotateY(${-side*24*t}deg)`);
       incoming.transform=pivot(cx,cy,`perspective(${w*1.7}px) translate3d(${side*p*w*.91}px,0,${-.28*p*w}px) rotateY(${side*-44*p}deg)`);
       incoming.opacity=String(band(t,0,.34));
@@ -287,8 +316,10 @@ export function studioCamera(root:HTMLElement,from:HTMLElement,to:HTMLElement,to
   const light=root.hasAttribute("data-light-camera");
   const cut=(from.id==="factory" && monitor(root,from,to,top,w,h)) ||
     (to.dataset.plane==="hub-specimen" && orbit(from,to,top,w,h)) ||
-    (from.id==="erp" && to.id==="shipping" && !offsetA && !offsetB && portMatch(from,to,top,h,light)) ||
-    closingMatch(from,to,top,h,light) || (!offsetA && !offsetB && carry(from,to,top,w,h)) || change(from,to,top,w,h,light);
+    planningMatch(from,to,top,w,h) ||
+    (from.id==="erp" && to.id==="stocktake" && swapDockets(from,to,w>=950&&!offsetA&&!offsetB)) ||
+    (from.id==="stocktake" && to.id==="shipping" && !offsetA && !offsetB && portMatch(from,to,top,h,light)) ||
+    printMatch(from,to,top,w,h,light) || closingMatch(from,to,top,h,light) || (!offsetA && !offsetB && carry(from,to,top,w,h)) || change(from,to,top,w,h,light);
   return {draw:cut.draw,dispose(){
     cut.dispose();
     delete root.dataset.lens;

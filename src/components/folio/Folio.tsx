@@ -1,23 +1,21 @@
 "use client";
 
 import {useEffect, useRef, useState} from "react";
-import {ArrowUp, ArrowUpRight, ChevronDown, ChevronUp, GalleryVerticalEnd, List} from "lucide-react";
-import {profileV2} from "@/data/portfolio-v2";
+import {ChevronDown, ChevronUp, GalleryVerticalEnd, List} from "lucide-react";
 import {AfterHours} from "./AfterHours";
 import {CustomerPrograms} from "./CustomerPrograms";
-import {DeskNotes} from "./DeskNotes";
 import {ErpCase} from "./ErpCase";
 import {FactoryFilm,stationPoster} from "./FactoryFilm";
-import {useNearbyArt} from "./useNearbyArt";
 import {FactoryStudy} from "./FactoryStudy";
 import {FolioMotionUI} from "./FolioMotionUI";
 import {Entrance} from "./Entrance";
 import {Opening} from "./Opening";
-import {ProjectLink,ProjectOverlay} from "./ProjectRoom";
+import {DemoShortcut,ProjectOverlay} from "./ProjectRoom";
 import {Profile} from "./Profile";
 import {SceneIndex} from "./SceneIndex";
 import {ShippingCase} from "./ShippingCase";
-import {WorkIndex} from "./WorkIndex";
+import {WorkStories} from "./PracticeCases";
+import {Experience} from "./WorkIndex";
 import {useFolioLanguage} from "./folioLanguage";
 import {folioName} from "./folioIdentity";
 import {firstOf, indexFromLocation, returnIndex, shots, tourLink, type Locale} from "./guidedShots";
@@ -28,7 +26,6 @@ import styles from "./Folio.module.css";
 import journey from "./Journey.module.css";
 
 const root="/cinematic-lab/folio";
-const noticeLink=(lang:Locale, reader:"profile"|"work") => root+"/notice?"+new URLSearchParams({lang, reader});
 
 function NoticePage({lang, switchLanguage}:{lang:Locale;switchLanguage:()=>void}) {
   const en=lang==="en";
@@ -45,7 +42,7 @@ function NoticePage({lang, switchLanguage}:{lang:Locale;switchLanguage:()=>void}
   </div>;
 }
 
-function PortfolioSections({lang,selected,onSelect}:{lang:Locale; selected:number|null; onSelect:(index:number)=>void}) {
+function PortfolioSections({lang}:{lang:Locale}) {
   const en=lang==="en";
   const [initial]=useState(indexFromLocation);
   const group=shots[initial].group;
@@ -53,14 +50,13 @@ function PortfolioSections({lang,selected,onSelect}:{lang:Locale; selected:numbe
 
   return <>
     <CustomerPrograms lang={lang}/>
-    <ErpCase english={en} initialShot={group==="erp"?local:1}/>
+    <ErpCase english={en}/>
+    <ErpCase english={en} count/>
     <ShippingCase english={en} initialShot={group==="shipping"?local:1}/>
-    <WorkIndex english={en} selected={selected ?? (group==="work" ? local-1 : 0)} onSelect={onSelect}
-      onOpenNotice={()=>location.assign(noticeLink(lang,"work"))}
-      profile={<Profile lang={lang} links={{erp:"#erp",notice:noticeLink(lang,"profile"),experience:"#experience",contact:"#contact",film:"#factory"}}/>}/>
-    <DeskNotes lang={lang} initialShot={group==="judgment"?local:1}/>
+    <WorkStories lang={lang}/>
+    <Profile lang={lang} links={{experience:"#experience",contact:"#contact"}}/>
+    <Experience lang={lang}/>
     <FactoryStudy english={en}/>
-    <AfterHours lang={lang} initialShot={group==="offhours"?local:1}/>
   </>;
 }
 
@@ -68,25 +64,13 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
   const en=lang!=="zh";
   const page=useRef<HTMLDivElement>(null);
   const [reading,setReading]=useState(false);
-  const [selected,setSelected]=useState<number|null>(null);
   const [guided,setGuided]=useState(() => {
     try { return sessionStorage.getItem("folio-reading-mode") !== "free"; } catch { return true; }
   });
   const chosen=Boolean(lang);
-  const footer=useRef<HTMLElement>(null);
-  useNearbyArt(footer,chosen);
   useChapterMotion(page,chosen,guided);
   useReadingMotion(page,chosen);
   useReadingDrag(page,chosen);
-  useEffect(()=>{
-    const readSelection=()=>{
-      if(location.hash==="#work" && new URLSearchParams(location.search).has("shot")){
-        setSelected(indexFromLocation()-firstOf("work"));
-      }
-    };
-    window.addEventListener("folio-project",readSelection);
-    return ()=>window.removeEventListener("folio-project",readSelection);
-  },[]);
   useEffect(()=>{
     const hero=document.getElementById("factory");
     if (!hero || !chosen) return;
@@ -104,7 +88,7 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
         <a className={styles.brand} href="#factory" translate="no">{folioName[lang]}</a>
         <FolioMotionUI lang={lang}/>
         <SceneIndex lang={lang}/>
-        <ProjectLink id="erp" lang={lang} index/>
+        <DemoShortcut lang={lang}/>
         <div className={styles.chapterTools} role="group" aria-label={en?"Reading controls":"阅读方式"}>
           {guided && <button type="button" data-chapter-step="previous" aria-label={en?"Previous reading stop":"上一个展示点"}><ChevronUp size={16}/></button>}
           <button type="button" className={styles.readMode} aria-pressed={guided}
@@ -128,23 +112,10 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
       </header>
     </>}
     <main>
-      <FactoryFilm lang={lang} choose={choose} onProject={setSelected}/>
-      {lang && <PortfolioSections lang={lang} selected={selected} onSelect={setSelected}/>}
+      <FactoryFilm lang={lang} choose={choose}/>
+      {lang && <PortfolioSections lang={lang}/>}
     </main>
-    {lang && <footer ref={footer} id="contact" className={styles.contact} data-motion-stage="contact-card" data-chapter-stop="" data-chapter-duration="1380">
-      <div className={styles.pressPlate} aria-hidden="true"/>
-      <div className={styles.contactInner}>
-        <div>
-          <p>{en?"Open to roles in manufacturing operations and project management":"期待制造运营和工厂项目管理方面的工作机会"}</p>
-          <h2 data-reveal="title">{en?"Get in touch":"联系我"}</h2>
-        </div>
-        <div className={styles.addresses} data-reveal="row">
-          <a href={"mailto:"+profileV2.email}>{profileV2.email}<ArrowUpRight size={20}/></a>
-          <a href={profileV2.github} target="_blank" rel="noreferrer">GitHub<ArrowUpRight size={20}/></a>
-        </div>
-      </div>
-      <div className={styles.colophon}><a href="#factory"><ArrowUp size={16}/>{en?"Back to the factory":"回到工厂"}</a></div>
-    </footer>}
+    {lang && <AfterHours lang={lang}/>}
   </div>;
 }
 
