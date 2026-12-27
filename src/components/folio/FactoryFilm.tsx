@@ -126,15 +126,16 @@ function continuation(current: Move) {
 
 // The keyed reel is promoted in place. Keeping the source stable also lets the
 // decoder quality probe change its recommendation without restarting a shot.
-function CameraReel({ move, standby, english, paused, onPhase }: {
+function CameraReel({ move, standby, english, paused, onPhase, onLead }: {
   move: Move; standby: boolean; english: boolean; paused: boolean;
   onPhase: (file: string, phase: ReelPhase) => void;
+  onLead: (file: string) => void;
 }) {
   const [src] = useState(() => movieURL(media, move.file.replace(".mp4", "")));
   return <div className={styles.playback} inert={standby} aria-hidden={standby}
     data-travel={standby ? "standby" : "active"} style={standby ? { visibility:"hidden" } : undefined}>
     <FlightReel src={src} poster={still(move.from)} english={english}
-      standby={standby} paused={paused} onPhase={phase=>onPhase(move.file,phase)} />
+      standby={standby} paused={paused} onPhase={phase=>onPhase(move.file,phase)} onLead={()=>onLead(move.file)} />
   </div>;
 }
 
@@ -179,7 +180,7 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
   const [ambientOn, setAmbientOn] = useState(true);
   const [retiring,setRetiring]=useState(false);
   const [arrivalDone, setArrivalDone] = useState(false);
-  const [playingFile, setPlayingFile] = useState("");
+  const [aheadFor, setAheadFor] = useState("");
   const [inside, setInside] = useState(false);
   const arriving = useRef(false);
   const requestedStop = useRef<number | null>(null);
@@ -197,7 +198,7 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
     // Otherwise the gripper and the desk light snap back to their rest pose.
     if(next && !active.current)setRetiring(true);
     active.current = next;
-    setPlayingFile("");
+    setAheadFor("");
     setMotion(next);
     pausedMove.current = false;
     setPaused(false);
@@ -230,6 +231,12 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
   // current shot but never build up an unattended tour of the whole page.
   const steer = useCallback((current: Move, destination: number) => {
     if (destination < 0 || destination > stations.length) return;
+    // A reverse gesture during cold buffering should keep the station,
+    // without making a visitor watch two unnecessary journeys.
+    if (destination === current.from) {
+      const player=stage.current?.querySelector<HTMLVideoElement>('[data-travel="active"] video');
+      if (!player || (!player.seeking && player.currentTime<.001)) { run(null); return; }
+    }
     if (destination !== current.destination) {
       const next = {...current, destination};
       active.current = next;
@@ -237,7 +244,7 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
     }
     drive.current.target = destination === current.to ? 1 : Math.min(1.38,Math.max(1.24,drive.current.target + .08));
     if (pausedMove.current) { pausedMove.current = false; setPaused(false); }
-  },[drive]);
+  },[drive,run]);
   const go = useCallback((to: number) => {
     const from = readStation();
     if (to < 0 || to >= stations.length) return;
@@ -292,7 +299,6 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
   const phaseChanged = useCallback((file: string, phase: ReelPhase) => {
     const current = active.current;
     if (!current || current.file !== file) return;
-    if (phase === "playing") setPlayingFile(file);
     if (phase === "blocked" || phase === "error") { stop(); return; }
     if (phase !== "ended") return;
     const leave = current.to === stations.length - 1 && current.destination === stations.length;
@@ -340,10 +346,12 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
   },[last,lang,inView,motion,prefersStill]);
 
   const next = station + heading;
-  // Prioritize the opening clip on a cold visit. Start priming the next shot
-  // after the camera reaches the shop instead of competing for bandwidth.
-  const standby = lang && (!allowArrival || inside) && inView && !prefersStill && !reduced() && !conserveData()
-    ? motion ? (motion.file===playingFile || motion.destination!==motion.to ? continuation(motion) : null)
+  // Preload one move as soon as the foreground clip has enough bytes to
+  // finish. At this point even the first wheel gesture can use a primed
+  // decoder. An explicit reversal may need the opposite reel immediately.
+  const reversing=motion && (motion.destination-motion.to)*(motion.to-motion.from)<0;
+  const standby = lang && (!allowArrival || inside || aheadFor==="intro") && inView && !prefersStill && !reduced() && !conserveData()
+    ? motion ? (motion.file===aheadFor || reversing ? continuation(motion) : null)
       : leg(station, stations[next] ? next : station-heading)
     : null;
   useEffect(() => {
@@ -394,10 +402,10 @@ export function FactoryFilm({ lang, choose, prepare }: Props) {
           if (approach && e.target instanceof HTMLVideoElement && Number.isFinite(e.target.duration) && e.target.duration-e.target.currentTime < .2) setInside(true);
         }}>
           <FlightReel src={movieURL(entranceBase,"intro-0")} poster={entranceBase+"cover.webp?v=17"}
-            standby={!lang} english={english} onPhase={arrivalPhase}/>
+            standby={!lang} english={english} onPhase={arrivalPhase} onLead={()=>setAheadFor("intro")}/>
         </div>}
         {[motion,standby].map((move,i) => move && <CameraReel key={move.file} move={move}
-          standby={i===1} english={english} paused={paused} onPhase={phaseChanged} />)}
+          standby={i===1} english={english} paused={paused} onPhase={phaseChanged} onLead={setAheadFor} />)}
         {lang && atRest && <AmbientReel src={ambient + ambience + ".mp4"} active={ambientOn && inView && !prefersStill} />}
         {lang && station > 0 && !motion && <svg className={styles.hotspots} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
           <a href={screen?projectPath(screen,lang):projectUrl} data-surface="" data-project-room={screen||undefined}

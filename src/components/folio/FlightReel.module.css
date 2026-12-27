@@ -6,3 +6,86 @@
 .status button{padding:9px 16px;background:#221b17dc;border:1px solid #ffffff75;border-radius:999px;color:inherit;font:inherit;font-size:13px}
 .status button:hover,.status button:focus-visible{background:#f9f4e9;color:#221b17}
 @media(max-width:760px){.status{bottom:14px}}
+
+/* A measured scale on the same plane as the hub. No synthetic progress. */
+.status progress {
+  appearance:none;border:0;border-radius:0;overflow:hidden;
+  background:#fff7eb66;color:#ff884f;
+}
+.status progress::-webkit-progress-bar {background:transparent;}
+.status progress::-webkit-progress-value {background:currentColor;}
+.status progress::-moz-progress-bar {background:currentColor;}
+.reel .status[data-dial] {
+  --fill:0;--fire:#b1361b;
+  top:50%;bottom:auto;right:auto;transform:translateY(-50%);
+  width:min(30vw,max(300px,55svh),540px);color:#1b1c1c;
+  display:grid;grid-template-columns:auto 1fr;align-items:end;
+  gap:0;line-height:1;pointer-events:none;
+}
+.status[data-dial]::before {
+  content:attr(data-reading);grid-area:1/1;
+  font:560 min(12vw,22svh,216px)/.84 var(--display);margin-left:-.045em;
+  font-variation-settings:"wdth" 81;letter-spacing:-.047em;font-variant-numeric:tabular-nums;
+}
+.status[data-dial]:not([data-reading])::before {content:"00";}
+.status[data-dial]::after {
+  content:"%";grid-area:1/2;align-self:start;
+  margin:.12em 0 0 .42em;color:var(--fire);font:550 min(3.4vw,6.4svh,59px)/1 var(--display);
+}
+.status .scale {
+  grid-area:2/1/3/3;position:relative;margin:clamp(16px,3.2svh,44px) 0 0;
+  height:21px;border-right:1px solid #222;
+  background:linear-gradient(to right,#222 1px,transparent 1px) left bottom/10% 100% repeat-x,
+    linear-gradient(to right,#2229 1px,transparent 1px) left bottom/2% 43% repeat-x;
+}
+.scale::before {
+  content:"";position:absolute;bottom:0;width:3px;height:135%;
+  background:var(--fire);
+  left:calc(var(--fill) * 100% - 1px);transition:left .16s linear;
+}
+.status[data-dial] progress {
+  grid-area:2/1/3/3;width:100%;height:2px;
+  color:var(--fire);background:#15171644;opacity:1;
+}
+.status[data-dial] .caption,.status[data-dial] button {
+  grid-area:3/1/4/3;padding:14px 0 6px;
+  font:550 clamp(13px,1.07vw,18px)/1.2 var(--display);letter-spacing:-.018em;
+}
+.status[data-dial] .caption {justify-self:start;}
+.status[data-dial] button {
+  grid-area:3/1/4/3;justify-self:end;pointer-events:auto;background:none;border:0;border-radius:0;
+  cursor:pointer;font-weight:440;transition:color .18s;
+}
+.status[data-dial] button::after {content:"→";display:inline-block;margin-left:.43em;transition:transform .3s;}
+.status[data-dial] button:is(:hover,:focus-visible) {color:var(--fire);}
+.status[data-dial] button:hover::after {transform:translateX(4px);}
+@media(prefers-reduced-motion:no-preference) {
+  .reel[data-opening] {transform-origin:66% 48%;transition:transform .82s cubic-bezier(.16,.71,.29,1);}
+  .reel[data-opening][data-gathering] {transform:scale(1.036);transition:transform 12s cubic-bezier(.33,0,.36,1);}
+  .status[data-dial],.status[data-dial] button {animation:etch .29s ease-out both;}
+  @keyframes etch {from{opacity:0;translate:0 6px;}to{opacity:1;translate:0 0;}}
+}
+@media (max-aspect-ratio:6/5),(max-width:960px),(max-height:485px) {
+  .reel .status[data-dial] {
+    top:auto;bottom:0;left:0;right:0;width:auto;transform:none;
+    padding:6svh 9vw 7svh;
+    background:linear-gradient(transparent,#f0efebee 38%,#f0efeb 95%);
+  }
+  .status[data-dial]::before {font-size:min(16vw,13svh);}
+  .status[data-dial]::after {font-size:min(6vw,5svh);}
+  .status .scale {margin-top:14px;height:14px;}
+}
+/* The portrait factory camera already has a reserved 4:3 aperture. Set
+   the gauge in the reading space underneath it, clear of the metalwork. */
+@media(max-width:760px) and (orientation:portrait) {
+  .reel .status[data-dial] {
+    top:100%;bottom:auto;background:none;
+    padding:clamp(12px,calc(38svh - 28.5vw - 76px),15svh) 8vw 0;
+  }
+  .status[data-dial]::before{font-size:clamp(38px,min(25vw,calc(38svh - 23vw)),124px);}
+  .status[data-dial]::after{font-size:min(6vw,5svh);}
+  .status[data-dial] .scale{height:clamp(9px,2svh,19px);}
+}
+@media(max-width:346px) {
+  .status[data-dial] .caption,.status[data-dial] button {font-size:11px;}
+}

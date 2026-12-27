@@ -99,7 +99,9 @@ export function printMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:num
         .filter((n):n is HTMLElement=>n instanceof HTMLElement && n!==bay).map(moving);
       hold(outgoing,bridge);
       hold(bay,loader);
-      const lead=Math.min(1.34,1+.33*trim);
+      // On a busy compositor follow the bridge without rescaling the
+      // full ocean. Both plates meet at the same projected width.
+      const lead=light ? 1 : Math.min(1.34,1+.33*trim);
       const magnify=Math.min(4.15,lead*1.49*imageWidth/cell.w);
       return cut(t=>{
         const lift=band(t,0,.49);
@@ -107,7 +109,7 @@ export function printMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:num
         const follow=band(t,.074,.937);
         const x=lerp(bridge.x,loader.x,follow);
         const y=lerp(bridge.y,loader.y,follow)-Math.sin(follow*Math.PI)*.025*h;
-        back.transform=translate(x-bridge.x,y-bridge.y)+" scale("+lerp(1,lead,lift)+")";
+        if(t<.51)back.transform=translate(x-bridge.x,y-bridge.y)+(light?"":" scale("+lerp(1,lead,lift)+")");
         sweep.transform=translate(x-loader.x,y-loader.y)+" scale("+Math.pow(magnify,1-pull)+")";
         sweep.opacity=String(band(t,.274,.49));
         mat.style.opacity=String(band(t,.277,.505));
@@ -139,7 +141,8 @@ export function printMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:num
     return cut(t=>{
       const feed=band(t,.085,.94),rail=band(t,0,.78),out=1-feed;
       back.transform=translate(-vx*.14*rail,-rail*h*.10)+" scale("+(1-.21*rail)+")";
-      front.transform=translate(-vx*out,(-vy+h*.33)*out)+" perspective(1700px) rotateX("+(-tilt*out)+"deg) rotate("+(-12*out)+"deg) scale("+(1-.39*out)+")";
+      const bend=light?"":" perspective(1700px) rotateX("+(-tilt*out)+"deg)";
+      front.transform=translate(-vx*out,(-vy+h*.33)*out)+bend+" rotate("+((light?-7:-12)*out)+"deg) scale("+(1-.39*out)+")";
       front.opacity=String(band(t,.11,.32));
       mat.style.opacity=String(band(t,.32,.74));
       copy(t,1);

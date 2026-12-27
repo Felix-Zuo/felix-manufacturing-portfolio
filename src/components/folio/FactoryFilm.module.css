@@ -139,6 +139,10 @@
 }
 @media(max-width:760px) and (orientation:portrait){
   .stage[data-passage] {background:#e9e9e6;}
+  .stage[data-passage]:has([data-arrival] [data-reel-state="playing"]) .copy {
+    visibility:visible;opacity:1;pointer-events:none;transition:opacity .38s ease;
+  }
+  .stage[data-passage] .copy .actions {visibility:hidden;}
   .stage[data-moving=true] .copy {opacity:.16;}
   .copy{padding-block:clamp(21px,4svh,44px) 16px;}
   .stage:not([data-passage]) .controls :is(button,a){border-color:#848789;}

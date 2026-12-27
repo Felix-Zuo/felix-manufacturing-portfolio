@@ -117,10 +117,13 @@ export function pressMatch(a:HTMLElement,b:HTMLElement,w:number,h:number,light:b
       dest.translate=position((1-pass)*.024*w,0);
     } else {
       src.translate=position(w*.12*t,-h*.056*arc);
-      src.scale=String(1+.38*t*shift);
+      if(!light)src.scale=String(1+.38*t*shift);
       b.style.opacity=String(ramp(t,.12,.61));
       dest.transformOrigin="75% 30%";
-      dest.scale=String(1+.39*(1-t)*shift);
+      // The gauge fills the screen. When under sustained frame pressure,
+      // carry it on the same axis without enlarging a full video texture.
+      if(light)dest.translate=position(w*.074*(1-t),h*.013*(1-t));
+      else dest.scale=String(1+.39*(1-t)*shift);
       // Keep the scale marks upright. Rotating a full-screen video plane
       // forces an extra resampling pass for every part of the zoom.
     }

@@ -5,8 +5,11 @@ let lighterUntil = 0;
 
 export function recordMotionFrame(ms:number) {
   if(ms < 3 || ms > 250 || document.hidden) return;
-  debt = Math.max(0, debt + (ms >= 45 ? 3 : ms >= 28 ? 1 : -.7));
-  if(debt >= 8) {
+  // A single dropped refresh between good ones is common when a still
+  // first decodes. Repeated misses interleaved with 3–5 good frames were
+  // going unnoticed, especially on the return from the inspection bench.
+  debt = Math.max(0, debt + (ms >= 45 ? 2.25 : ms >= 28 ? 1 : -.14));
+  if(debt >= 5.5) {
     lighterUntil = performance.now() + 30000;
     debt = 0;
   }
