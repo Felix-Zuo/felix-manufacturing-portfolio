@@ -1,3 +1,4 @@
+import {prepareSpread} from "./usePagePreparation";
 import { isFolio,resolveSection } from "./folioDestinations";
 import { useEffect, type RefObject } from "react";
 
@@ -109,6 +110,7 @@ export function useReadingMotion(root: RefObject<HTMLElement | null>, enabled: b
     function land(hash:string,animate:boolean) {
       const dest=resolveSection(hash);
       if(!dest)return;
+      prepareSpread(dest);
       linkMotion?.cancel();
       const inset=dest.id==="factory"?0:page!.querySelector("header")?.offsetHeight||0;
       const distance=dest.getBoundingClientRect().top-inset;

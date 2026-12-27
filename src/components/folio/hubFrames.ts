@@ -1,4 +1,4 @@
-import { conserveData } from "./clipBuffer";
+import { conserveData, limitedDelivery } from "./clipBuffer";
 import { needsLightComposition } from "./motionPace";
 
 type Kind = "motion" | "orbit";
@@ -14,7 +14,7 @@ type Strip = {
 const strips = new Map<Kind, Strip>();
 const sizes = { motion:76, orbit:91 };
 const root = "/portfolio/folio/hub-";
-const frameURL = (kind:Kind, n:number) => root + kind + "/hub-" + String(n).padStart(3,"0") + ".webp";
+const frameURL = (kind:Kind, n:number) => root + kind + "/hub-" + String(n).padStart(3,"0") + ".webp?v=17";
 const singleFrames = () => conserveData() || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Header: sorted byte offsets. Every record starts with the original frame
@@ -22,9 +22,7 @@ const singleFrames = () => conserveData() || matchMedia("(prefers-reduced-motion
 function strip(kind:Kind) {
   const cached = strips.get(kind);
   if (cached) return cached;
-  const link=(navigator as Navigator & {connection?:{effectiveType?:string;downlink?:number;rtt?:number}}).connection;
-  const compact=innerWidth<820 || needsLightComposition() || (link?.downlink??100)<9 || (link?.rtt??0)>460 ||
-    /(^|-)2g|3g/.test(link?.effectiveType??"");
+  const compact=innerWidth<820 || needsLightComposition() || limitedDelivery();
   const pack:Strip = {pictures:new Map(),ready:Promise.resolve(),done:false,compact,notify:()=>{}};
   function signal() {
     pack.notify();
@@ -36,7 +34,7 @@ function strip(kind:Kind) {
   const deadline = window.setTimeout(()=>controller.abort(),15000);
   void (async()=>{
     try {
-      const r = await fetch(root + kind + (compact?"-lite":"") + ".frames",{signal:controller.signal,priority:"low"});
+      const r = await fetch(root + kind + (compact?"-lite":"") + ".frames?v=17",{signal:controller.signal,priority:"low"});
       if (!r.ok || !r.body) return;
       const stream = r.body.getReader();
       const n=sizes[kind], first=(n+1)*4;

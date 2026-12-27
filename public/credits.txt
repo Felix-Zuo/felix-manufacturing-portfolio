@@ -1,8 +1,28 @@
 FACTORY FILM / PERSONAL PORTFOLIO
 
-75 fps edition. The Blender scene was sampled at 120 fps. Four moves are retimed offline with both endpoints fixed. Desktop and lightweight versions use the same 75 fps timeline.
+Current edition
 
-Felix Z presents an illustrative wheel-hub bearing plant. The camera, plant layout, daylight rig, material treatment, overhead transfer system, dispatch bay, inspection bench, transfer carts, paper prop, work surfaces and project screen compositions were staged for this film. The building is a reconstruction, and the screen graphics use English sample content. The author's software and manufacturing-operations experience are distinct from the third-party mechanical CAD below.
+The wheel hub, machining hall, overhead transfer, inspection station, office, cargo vessel, instrument, timepiece and tabletop props were built for this edition. The scenes and orders are illustrative. They do not reproduce an operating site or a customer's drawings. Both sizes of the camera films use the same 75 fps timeline.
+
+Harbour illumination
+Industrial Sunset PureSky by Poly Haven, CC0
+https://polyhaven.com/a/industrial_sunset_puresky
+https://polyhaven.com/license
+
+Fonts
+Archivo and Noto Sans SC, SIL Open Font License
+/portfolio/folio/fonts/Archivo-OFL.txt
+/portfolio/folio/fonts/NotoSC-OFL.txt
+Instrument Serif
+/portfolio/folio/fonts/OFL.txt
+
+Map outlines
+Natural Earth, public domain
+https://www.naturalearthdata.com/
+
+Earlier editions and supplementary footage
+
+The following notices are retained for previously distributed assets and earlier sequences, including the separate notice tool. The sources below do not describe the current opening camera route.
 
 Machining stations
 Haas Automation, Mini Mill 2024 layout CAD. The foreground and background meshes are different tessellations of the same existing model with authored finishes.
@@ -31,7 +51,6 @@ https://polyhaven.com/a/blue_metal_plate
 https://ambientcg.com/view?id=Concrete034
 
 
-Instrument Serif: /portfolio/folio/fonts/OFL.txt
 
 Copyright (c) 2018, DFKI GmbH
 

@@ -10,7 +10,6 @@
 .intro a {display:inline-block;text-decoration:underline;text-underline-offset:.25em;color:var(--folio-accent);}
 .study figure { margin-block:0; display:grid;grid-template-columns:minmax(0,2.65fr) minmax(0,1fr); align-items:center; gap:18px clamp(28px,4vw,68px); }
 .frame { --lit:100%; position:relative; isolation:isolate; aspect-ratio:16/9; overflow:hidden; background:#aa9c8c; }
-.shot { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .frame [data-entering=true] { z-index:1; }
 .frame :is(.divider,.scrubber) { z-index:2; }
 .plates,.finished,.plates img { position:absolute; width:100%; height:100%; inset:0; }
@@ -47,14 +46,11 @@
 .switches button { border:1px solid #887d6e; border-radius:2px; padding:9px 13px; background:transparent; color:inherit; font:inherit; font-size:13px; }
 .switches button[aria-pressed=true],.switches button:hover { background:var(--folio-accent); border-color:var(--folio-accent);color:#201f1b; }
 .captionBar > span { display:block; margin-top:12px; font-size:13px; color:var(--folio-muted); line-height:1.6; }
-.open {position:absolute; inset:0; display:grid; align-items:end; justify-items:end; padding:16px; z-index:2; cursor:zoom-in;}
-.open svg {box-sizing:content-box;padding:10px;border-radius:50%;background:#fff8ef;color:#251d18;}
-.open:focus-visible{outline:3px solid #ff9365;outline-offset:-4px}
-.action {display:inline-flex; align-items:center; gap:10px; color:#ffab83; font-size:clamp(15px,1.22vw,20px); padding-block:6px; border-bottom:1px solid;}
-.action:hover {color:#fff8ef;}
+.action {display:inline-flex;align-items:center;gap:.55em;border-bottom:1px solid #e69062;font-size:clamp(14px,1.1vw,18px);
+  color:#ffc49e;line-height:1.4;padding:.15em 0 .2em;margin-bottom:1.52em;}
 @media (prefers-reduced-motion:no-preference) {
-  .open svg,.action svg {transition:transform .32s cubic-bezier(.25,.8,.21,1);}
-  .open:is(:hover,:focus-visible) svg,.action:is(:hover,:focus-visible) svg {transform:translate3d(3px,-3px,0) scale(1.08);}
+  .action svg {transition:transform .32s cubic-bezier(.25,.8,.21,1);}
+  .action:is(:hover,:focus-visible) svg {transform:translate3d(3px,-3px,0) scale(1.08);}
   .strip button[data-pending=true]::after {
     content:""; position:absolute; inset:auto 0 0; height:3px; transform-origin:left;
     background:#ff9365; animation:load 1.15s ease-in-out infinite;
@@ -99,4 +95,14 @@
   .strip button{aspect-ratio:1.5;}
   .captionBar{margin-top:12px;}
   .captionBar p{max-width:none;}
+}
+
+
+.study .captionBar h3 {font-family:var(--display);font-weight:570;line-height:1.04;letter-spacing:-.05em;}
+.study .switches button {border-radius:99px;padding:8px 16px;font-weight:530;}
+.study .action{margin-bottom:1.23em;}
+.study .intro h2 {font-family:var(--display);}
+@media(min-width:941px) {
+  .study .strip span{font:520 clamp(13px,min(1.13vw,2.08svh),22px)/1.18 var(--reading);}
+  .study .captionBar p{color:#ece4dc;}
 }

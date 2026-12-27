@@ -13,13 +13,24 @@
 .plate:is([data-plane="notice-desk"],[data-plane="reports"],[data-plane="assembly"],[data-plane="reader"]) {
   --tone:#30251e;--soft:#66544a;--accent:#983517;--keyline:#4023113d;--chassis:#f6eee2;
 }
-.plate[data-plane="simulation"] { background:radial-gradient(ellipse at 70% 58%,#382920 0%,transparent 58%),#191919; }
-.plate[data-plane="notice-desk"] { --chassis:#e5d6c0; background:linear-gradient(111deg,#ab90756b,#ebdeca 62%,#f3e9d8 88%); }
+.plate[data-plane="simulation"] {
+ --tone:#16191c;--soft:#343a40;--accent:#9b321b;--keyline:#26212156;
+ background:linear-gradient(#d2d1ce 33%,#d8d8d5 53%,#e1e0dd 68%);
+}
+.plate[data-plane="notice-desk"] {
+  --tone:#fff9ed;--soft:#ffe7d4;--keyline:#ffddbd8c;--accent:#ffc68b;--chassis:#843727;
+  background:linear-gradient(125deg,#773128,#9a422e 45%,#803325);
+}
 .plate[data-plane="reports"] { --chassis:#faf7f1; }
-.plate[data-plane="release"] { background:linear-gradient(138deg,#251f1d,#371f1a 85%); }
-.plate[data-plane="assembly"] { --chassis:#f2eadd; background:radial-gradient(ellipse at 64% 35%,#fffdf6,transparent 68%),var(--chassis); }
-.plate[data-plane="verification"] { --chassis:#171416; --accent:#ffa083; background:radial-gradient(ellipse at 36% 45%,#3a2226 0%,transparent 63%),var(--chassis); }
-.plate[data-plane="reader"] { --chassis:#e6d3b8; background:linear-gradient(125deg,#f6eddf,#e4cfaf 54%,#c5a580); }
+.plate[data-plane="release"] { --chassis:#26231f;--tone:#fff8ed;--accent:#fe945b;--soft:#ece2d8;
+  background:radial-gradient(ellipse at 22% 55%,#4b443d 0%,transparent 65%),var(--chassis); }
+.plate[data-plane="assembly"] {
+ --tone:#21140c;--soft:#361b0d;--accent:#4e1e0f;--chassis:#f27a36;--keyline:#53210065;
+ background:linear-gradient(118deg,#ff924d,#f27531 68%,#ed661f);
+}
+.plate[data-plane="verification"] { --chassis:#171617; --accent:#ffa869;--tone:#f7f4ec;--soft:#d1cec7;--keyline:#ffffff36; }
+.plate[data-plane="reader"] { --chassis:#e6ceb0;--soft:#453122;--tone:#281d16;
+  background:linear-gradient(124deg,#f7e4ca,#e7cbab 57%,#ba9679); }
 .frame {
   width:min(89vw,1640px,185svh); margin:auto;
   --p:var(--chapter-progress,1);
@@ -55,17 +66,12 @@
   --ink-opacity:calc(.45 + .55*var(--mark));opacity:var(--ink-opacity); transform:translateY(calc(9px*(1 - var(--mark))));
 }
 .links {grid-area:links;display:flex;align-items:center;gap:6px clamp(12px,1.45vw,29px);flex-wrap:wrap;margin-top:clamp(19px,3.5svh,42px);}
-.links a {display:inline-flex;align-items:center;gap:.38em;min-height:34px;font-size:clamp(12px,.93vw,16px);color:inherit;white-space:nowrap;}
+.links a {display:inline-flex;align-items:center;gap:.38em;min-height:34px;font-size:clamp(13px,1.02vw,17px);color:inherit;white-space:nowrap;}
 .links a[data-project-room] {background:none;color:inherit;border:1px solid var(--keyline);padding:6px 13px;min-height:36px;}
 .links a:last-child{border-bottom:1px solid var(--keyline);}
 .links a:is(:hover,:focus-visible){color:var(--accent);border-color:currentColor;}
 .links :focus-visible {outline-color:var(--accent);}
-.links .proof {position:relative;isolation:isolate;overflow:clip;width:clamp(98px,min(9.4vw,17.5svh),156px);aspect-ratio:1.67;flex:none;
-  box-shadow:0 2px 4px #130c061a,0 6px 16px #130c061a;transform:perspective(600px) rotateY(calc((1 - var(--mark))*24deg)) translateY(calc(11px*(1 - var(--mark))));}
-.links .proof img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;transition:transform .46s ease;}
-.links .proof svg {color:#1c1715;background:#fff7ed;border-radius:50%;position:absolute;bottom:5px;right:6px;}
-.links .proof:hover img {transform:scale(1.12);}
-@media(max-width:1150px){.links .proof{width:83px;}}
+.links .proof {color:inherit;border-bottom:1px solid var(--keyline);}
 .links a svg {transition:transform .24s ease;}
 .links a:hover svg {transform:translate3d(2px,-2px,0);}
 @media(min-width:851px) and (max-height:740px){
@@ -132,4 +138,68 @@
 @media print {
   .plate{min-height:0;break-inside:avoid;}
   .frame{--p:1;}
+}
+
+
+/* The figures carry the subject. Project names remain a running credit
+   and the text links stay outside the imagery. */
+.plate {--print:var(--display);}
+.plate .name {font:550 clamp(14px,min(1.16vw,2.16svh),22px)/1.32 var(--reading);letter-spacing:0;}
+.plate .name::before{content:none;}
+.plate .editorial h2 {font-family:var(--display);font-weight:590;line-height:.993;letter-spacing:-.057em;font-size:clamp(40px,min(4.76vw,7.83svh),110px);}
+.plate .editorial h2:lang(zh) {letter-spacing:-.05em;line-height:1.091;}
+.plate .lead {font-size:clamp(16px,min(1.29vw,2.33svh),23px);line-height:1.54;letter-spacing:-.013em;}
+.plate .lead:lang(zh) {line-height:1.77;letter-spacing:.003em;font-size:clamp(16px,min(1.24vw,2.21svh),22px);}
+.plate .note {font-size:clamp(14px,min(1.068vw,1.99svh),20px);line-height:1.54;letter-spacing:-.005em;color:var(--soft);}
+.plate .links {column-gap:clamp(13px,1.28vw,28px);}
+.plate .links a {font-weight:540;}
+.plate .links a[data-project-room] {padding:10px 18px;background:var(--tone);color:var(--chassis);border:none;}
+.plate .links a[data-project-room]:is(:hover,:focus-visible) {background:var(--accent);color:var(--chassis);}
+.plate[data-plane="simulation"] {--chassis:#e2e1de;}
+.plate[data-plane="simulation"] .note {max-width:77%;text-align:left;}
+@media(min-width:851px){
+ .plate[data-plane="simulation"] {padding-block:2.42svh;}
+ .plate[data-plane="simulation"] .frame {width:min(94vw,1960px,171svh);grid-template-columns:minmax(0,.811fr) minmax(0,1.32fr);column-gap:.5vw;}
+ .plate[data-plane="simulation"] .illustration {margin-inline-end:-1.46vw;}
+ .plate[data-plane="simulation"] .editorial,.plate[data-plane="simulation"] .links {padding-left:2vw;}
+ .plate[data-plane="simulation"] .editorial h2 {font-size:clamp(34px,min(3.73vw,6.07svh),87px);}
+ .plate[data-plane="simulation"] .editorial h2:lang(zh) {font-size:clamp(34px,min(4.39vw,7.73svh),104px);}
+}
+@media(min-width:851px) and (max-height:760px){
+ .plate .lead,.plate .lead:lang(zh){font-size:15px;}
+ .plate .note {font-size:14px;margin-top:14px;}
+ .plate .links a{font-size:13px;}
+}
+@media(max-width:850px){
+ .plate .editorial h2 {font-size:clamp(33px,8.27vw,61px);line-height:1.03;}
+ .plate .editorial h2:lang(zh) {font-size:clamp(27px,6.9vw,55px);line-height:1.19;}
+ .plate .lead,.plate .lead:lang(zh) {font-size:clamp(15px,3.56vw,18px);}
+ .plate .illustration .note {max-width:100%;}
+ .plate .links {gap:7px 16px;}
+ .plate .links a {font-size:13px;}
+ .plate .links a[data-project-room] {padding:8px 13px;}
+}
+
+.plate .editorial .decision {font-size:clamp(15px,min(1.16vw,2.14svh),21px);line-height:1.62;color:var(--tone);
+  margin-top:2.8svh;padding-top:2.53svh;border-top:1px solid var(--keyline);text-wrap:pretty;max-width:47ch;}
+.plate .decision:lang(zh){line-height:1.76;}
+@media(min-width:851px){
+  .plate[data-plane="notice-desk"] .frame {grid-template-columns:minmax(0,1.19fr) minmax(0,.86fr);}
+  .plate[data-plane="notice-desk"] .note {max-width:55ch;margin-top:1.33svh;}
+  .plate[data-plane="reports"] .frame {width:min(89vw,168svh,1730px);}
+  .plate[data-plane="reports"] .note {text-align:left;max-width:min(77svh,100%);margin-top:2.1svh;}
+  .plate[data-plane="release"] {padding-block:0;}
+  .plate[data-plane="release"] .frame {width:min(89vw,172svh,1620px);grid-template-columns:minmax(0,1.03fr) minmax(0,.96fr);min-height:var(--spread-height);gap:0 5.7vw;}
+  .plate[data-plane="release"] .illustration {align-self:start;}
+  .plate[data-plane="reader"] .illustration {margin-inline:-2.8vw -1.5vw;}
+  .plate[data-plane="reader"] .note {margin-top:.2svh;}
+  .plate[data-plane="assembly"] .note {max-width:min(69svh,100%);text-align:left;margin-top:1.78svh;}
+  .plate[data-plane="assembly"] {padding-block:3svh;}
+  .plate[data-plane="reader"] .editorial h2:not(:lang(zh)) {font-family:"Factory Instrument",Georgia,serif;font-size:clamp(54px,min(6.4vw,11.3svh),135px);font-weight:400;line-height:.94;letter-spacing:-.037em;}
+  .plate[data-plane="verification"] .editorial h2:not(:lang(zh)) {font-size:clamp(41px,min(4.77vw,7.58svh),92px);}
+  .plate[data-plane="verification"] .editorial {margin-bottom:clamp(19px,3.87svh,52px);}
+  .plate[data-plane="verification"] .editorial:lang(zh) h2{font-size:clamp(35px,min(4.45vw,7.46svh),92px);}
+}
+@media(max-width:850px){
+  .plate .editorial .decision {font-size:14px;padding-top:1.57svh;margin-top:1.61svh;}
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import {Receipt} from "./CaseInserts";
 import {ProjectLink} from "./ProjectRoom";
-import { SealTray, countCards, counted, cardQuantity } from "./CountCards";
+import Image from "next/image";
+import { countCards, counted, cardQuantity } from "./CountCards";
 
 import {useNearbyArt} from "./useNearbyArt";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -44,34 +46,30 @@ function StocktakeSheet({ bothAreas, english }: { bothAreas: boolean; english: b
         <div><p>{t("Month-end stocktake","月末盘点")}</p><h3>{t("Outer seals","外油封")}</h3></div>
         <div className={styles.due}><strong>{cards.length}</strong><span>{t(bothAreas ? "CARDS" : "CARD", "张盘点卡")}</span></div>
       </div>
-      <div className={styles.planLine}><span>{t("Count method","盘点方式")}</span><strong>{t("Full boxes + loose pieces","整箱和散件分别计数")}</strong></div>
-      <div className={styles.part}>
-        <div><span>{t("Material","物料")}</span><strong>{t("Outer seal","外油封")}</strong></div>
-        <div><span>{t("Pack quantity","每箱数量")}</span><strong>{t("25 ea / box","每箱 25 件")}</strong></div>
-      </div>
-      <ul className={styles.cardTray} aria-label={t("Area count cards","分区盘点卡")}>
-        {countCards.map((card, index) => {
-          const included = index < cards.length;
-          const area = t(card.area, index === 0 ? "仓库货架" : "线边货架");
+      <ul className={styles.tickets} aria-label={t("Counts by location","分区盘点卡")}>
+        {countCards.map((card,index)=>{
+          const area=t(card.area,index===0?"仓库货架":"线边货架");
+          const included=index<cards.length;
           return <li key={card.area} data-filled={included}>
-            {!included && <div className={styles.waiting}><strong>{area}</strong><span>{t("Awaiting card","待提交")}</span></div>}
-            <div className={styles.countCard} aria-hidden={!included}>
+            <div className={styles.load} aria-hidden={!included}>
+              <Image unoptimized data-seal-tray="" width={1024} height={446} alt=""
+                src={"/portfolio/folio/press/"+(index?"lineside":"stores")+".webp"}/>
+            </div>
+            <div className={styles.pieces}>
               <strong>{area}</strong>
-              <span className={styles.cardLine}>{card.boxes} × {card.perBox} + {t(`${card.loose} loose`, `散件 ${card.loose} 件`)}</span>
-              <svg viewBox="0 0 176 66" preserveAspectRatio="xMinYMid meet" className={styles.cartons} aria-hidden="true">
-                <SealTray card={card}/>
-              </svg>
-              <span className={styles.cardQty}>{cardQuantity(card)} {t("ea","件")}</span>
+              <span>{included?
+                card.boxes+" × "+card.perBox+" + "+t(card.loose+" loose","散件 "+card.loose+" 件"):
+                t("Awaiting count","等线边提交")}</span>
+              <b>{included?cardQuantity(card):"—"} <small>{t("ea","件")}</small></b>
             </div>
           </li>;
         })}
       </ul>
-      <div className={styles.merge} aria-hidden="true"><i /><i /></div>
       <div className={styles.result} aria-live="polite" aria-atomic="true">
         <div><span>{t("Counted subtotal","已盘数量")}</span><strong key={subtotal} className={styles.reading}>{subtotal}<small>{t("ea","件")}</small></strong></div>
         <div className={styles.cardReview}><span>{t("Reconciliation","核对进度")}</span><strong>{bothAreas ? t("Awaiting review","待复核") : t("Counting","盘点中")}</strong></div>
       </div>
-      <figcaption><span>{t("Sample count cards","模拟盘点卡")}</span><span>{t("Inventory posting · None","尚未调整库存")}</span></figcaption>
+      <figcaption><span>{t("Sample · 25 per box","样例 · 每箱 25 件")}</span><span>{t("Inventory posting · None","尚未调整库存")}</span></figcaption>
     </figure>
   );
 }
@@ -94,7 +92,7 @@ function useDocket(){
   return {ref,ready};
 }
 
-export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) {
+export function ErpCase({english,count=false,onChoice}:{english:boolean;count?:boolean;onChoice?:(day:15|18)=>void}) {
   const t = (en: string, zh: string) => english ? en : zh;
   const desk=useRef<HTMLElement>(null);
   useNearbyArt(desk);
@@ -108,6 +106,11 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
   const planning=!count;
   const bothAreas=count && (override??ready);
   const arrival=(override??ready)?18:15;
+  // Keep the later reply in sync with an explicit ERP choice or a shared
+  // scenario. Never re-render the whole route on each frame of the chart.
+  useEffect(()=>{
+    if(override!==null && onChoice)onChoice(override?18:15);
+  },[override,onChoice]);
   useEffect(()=>{
     function fromExample(){
       if(location.hash!==hash)return;
@@ -125,7 +128,7 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
   const proposal = Math.ceil(shortage / plan.pack) * plan.pack;
 
   return (
-    <section ref={desk} id={count?"stocktake":"erp"} data-erp={count?"count":"plan"} data-reading-static="" className={styles.case} aria-labelledby={id + "-title"}>
+    <><section ref={desk} id={count?"stocktake":"erp"} data-erp={count?"count":"plan"} data-reading-static="" className={styles.case} aria-labelledby={id + "-title"}>
       <div className={styles.spread}>
         <div className={styles.copy} data-copy="">
           <h2 id={id + "-title"} data-reveal="title">{planning?t("Factory ERP","工厂 ERP"):t("Stocktake","现场盘点")}</h2>
@@ -137,8 +140,8 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
             ? "Will the seals arrive before the line needs them?"
             : "这批油封，赶得上装配吗？"}</p>
           <p data-reveal="text" data-delay="1">{english
-            ? "We need 120 seals on 16 April plus eight spares. With 80 on hand and the next 64 delayed until the 18th, we’re short by 48. Two packs of 25 cover the gap."
-            : "4 月 16 日装配要用 120 件外油封，另留 8 件备用。仓库有 80 件。在途的 64 件一旦晚到 18 日，开工时就差 48 件，按每包 25 件补两包。"}</p>
+            ? "The line needs 120 seals on April 16, plus eight spares. We have 80 in stock. Change the arrival date of the next 64 and the purchase proposal changes with it."
+            : "4 月 16 日装配要用 120 件外油封，另留 8 件备用。仓库有 80 件。要不要再下单，就看路上那 64 件哪天到。"}</p>
           <fieldset className={styles.picker} data-reveal="row" data-delay="2">
             <legend>{english ? "Delivery of 64 seals" : "64 件油封到货日"}</legend>
             <div>{arrivalDays.map(day => (
@@ -149,10 +152,10 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
             ))}</div>
           </fieldset>
           </> : <>
-            <p className={styles.lead} data-reveal="text">{english ? "Two locations, one total" : "两张卡，合成一个数"}</p>
+            <p className={styles.lead} data-reveal="text">{english ? "Two locations, one total" : "仓库盘完，还有线边"}</p>
             <p data-reveal="text" data-delay="1">{english
               ? "In this sample the warehouse counts 54 seals and the line counts 31. The reviewer can trace all 85 back to the two cards before changing stock."
-              : "这次月末盘点，仓库有 54 件，线边有 31 件。合起来 85 件，复核人可以回查每一张原卡，核准后才调整库存。"}</p>
+              : "另一笔月末盘点里，仓库报了 54 件。线边还有 31 件，两边加起来才是 85 件。改库存之前，我能点开原卡，把每个数对一遍。"}</p>
             <fieldset className={styles.picker} data-reveal="row" data-delay="2">
               <legend>{english ? "Count cards included" : "汇总哪些区域的盘点卡"}</legend>
               <div>{[false, true].map(both => (
@@ -201,7 +204,7 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
           </div>
           <div className={styles.planLine}><span>{t("Scheduled output","计划产量")}</span><strong>{t("120 hubs","120 套轮毂轴承")}</strong></div>
           <div className={styles.part}>
-            <div><span>{t("Active BOM / Rev A","物料清单 · A 版")}</span><strong>{t("Outer seal","外油封")}</strong></div>
+            <div><span>{t("Active BOM / Rev B","物料清单 · B 版")}</span><strong>{t("Outer seal","外油封")}</strong></div>
             <div><span>{t("Usage per hub","每套用量")}</span><strong>{t("1 ea","1 件")}</strong></div>
           </div>
           <table className={styles.balance}>
@@ -224,7 +227,7 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
           <div className={styles.verdict}>
             <strong>{onTime ? t("Covered", "齐套") : t("Short", "缺料")}</strong>
           </div>
-          <figcaption><span>{t("Sample production plan","模拟生产计划")}</span><span>{t("Pack size · 25 ea","每包 25 件")}</span></figcaption>
+          <figcaption><span>{t("Sample production plan","模拟生产计划")}</span><span>{t("Pack size · 25 ea","每盒 25 件")}</span></figcaption>
         </figure> : <StocktakeSheet bothAreas={bothAreas} english={english} />}
           </div>
           </div>
@@ -232,5 +235,6 @@ export function ErpCase({english,count=false}:{english:boolean;count?:boolean}) 
         </div>
       </div>
     </section>
+    {planning && <Receipt english={english} short={shortage>0}/>}</>
   );
 }

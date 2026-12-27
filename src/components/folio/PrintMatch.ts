@@ -1,3 +1,5 @@
+import {leadFrame} from "./LeadFrame";
+
 // A single camera cursor owns each junction. No imperative animations on a
 // timeout, no copies of the project UI. Reversing a gesture runs the very
 // same positions backwards. Geometry is read only when two prints meet.
@@ -74,9 +76,51 @@ export function printMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:num
   const vy=windowIn.y-windowOut.y;
 
   if(tag==="simulation"){
-    // A light moving on the ship's chart docks at the gantry hook.
+    // The vessel's bridge and the white carriage have the same silhouette.
+    // Meet at the waterline, then pull back far enough to count the mills.
+    // On a reversal the crane may be parked anywhere between A and B.
+    const bay=incoming.querySelector<HTMLElement>("[data-gantry]");
+    const descent=outgoing?.querySelector<HTMLVideoElement>("[data-reel-state] video");
+    const alongside=outgoing?.dataset.landing==="hold" || (descent && descent.currentTime>1.78);
+    if(!short && w>h && alongside && outgoing && bay?.parentElement){
+      const cell=get(bay);
+      const clip=bay.querySelector<HTMLVideoElement>("video[data-visible=true]");
+      const u=clip && clip.duration ? clip.currentTime/clip.duration : 0;
+      // Camera projection of the rail stroke from balance.py.
+      const stroke=band(u,.144,.426)-band(u,.619,.901);
+      const loader={x:cell.x+cell.w*(-.261+.268*stroke),y:cell.y-.144*cell.h};
+      const imageWidth=Math.max(windowOut.w,windowOut.h*16/9);
+      const bridge={
+        x:windowOut.x+.09*windowOut.w+(.452-.59)*imageWidth,
+        y:windowOut.y-.03*windowOut.h+(.374-.47)*imageWidth*9/16
+      };
+      const sweep=moving(bay);
+      const figures=Array.from(bay.parentElement.children)
+        .filter((n):n is HTMLElement=>n instanceof HTMLElement && n!==bay).map(moving);
+      hold(outgoing,bridge);
+      hold(bay,loader);
+      const lead=Math.min(1.34,1+.33*trim);
+      const magnify=Math.min(4.15,lead*1.49*imageWidth/cell.w);
+      return cut(t=>{
+        const lift=band(t,0,.49);
+        const pull=band(t,.4,.98);
+        const follow=band(t,.074,.937);
+        const x=lerp(bridge.x,loader.x,follow);
+        const y=lerp(bridge.y,loader.y,follow)-Math.sin(follow*Math.PI)*.025*h;
+        back.transform=translate(x-bridge.x,y-bridge.y)+" scale("+lerp(1,lead,lift)+")";
+        sweep.transform=translate(x-loader.x,y-loader.y)+" scale("+Math.pow(magnify,1-pull)+")";
+        sweep.opacity=String(band(t,.274,.49));
+        mat.style.opacity=String(band(t,.277,.505));
+        figures.forEach((el,i)=>{
+          const p=band(t,.626+i*.078,.934+i*.055);
+          el.opacity=String(p);
+          el.translate="0 "+((1-p)*(i?22:-22))+"px";
+        });
+        copy(t,-1);
+      });
+    }
     const focus=pin.y>0&&pin.y<h?pin:windowOut;
-    hold(a,focus);
+    hold(outgoing??a,focus);
     hold(incoming,landing);
     return cut(t=>{
       const snap=band(t,.08,1);
@@ -160,27 +204,21 @@ export function printMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:num
     });
   }
   if(tag==="verification"){
-    // Land the chip in the middle of the oscilloscope. A bright scan
-    // moves from its last pin to the leading edge of the first sample.
-    if(outgoing)hold(outgoing,pin);
-    const scan=get(incoming.querySelector("[data-scan]")??incoming);
-    const x=pin.x-scan.x,y=pin.y-scan.y;
-    const sweep=document.createElement("div");
-    sweep.setAttribute("aria-hidden","true");
-    sweep.style.cssText="position:fixed;left:0;top:0;z-index:4;pointer-events:none;width:1.5px;background:#ffd5a8;box-shadow:0 0 8px #ff924f,0 0 19px #f16c31;will-change:transform,opacity";
-    sweep.style.height=scan.h+"px";
-    document.body.append(sweep);
-    restore.push(()=>sweep.remove());
+    // Match the IC leads to the twenty divisions on the middle score.
+    // The PCB and its labels stay near native scale, leaving only the small
+    // package to move into a new camera angle.
+    const stop=get(incoming.querySelector("[data-pin-row]")??incoming);
+    const die=outgoing && leadFrame(outgoing,top,pin,stop,w,h,light);
+    if(die)restore.push(die.dispose);
     return cut(t=>{
-      const k=band(t,0,.74),f=1-band(t,.19,1);
-      const cursor=band(t,.33,.95),open=band(t,.14,.47);
-      back.transform=translate(-x*k,-y*k)+" scale("+(1+(light ? .64 : 1.28)*k)+") rotate("+(-9*trim*k)+"deg)";
-      front.transform=translate(x*f*.26,y*f*.23)+" scale("+(1+.13*f)+")";
-      sweep.style.transform=translate(scan.x+x*(1-k)-scan.w*.5*cursor,top+scan.y+y*(1-k)-scan.h/2)+" scaleY("+open+")";
-      sweep.style.opacity=String(open*(1-band(t,.81,.97)));
-      front.opacity=String(band(t,.32,.59));
-      mat.style.opacity=String(band(t,.24,.69));
-      copy(t,1);
+      const pull=band(t,.01,.43);
+      back.opacity=String(1-pull);
+      back.transform=translate(.043*w*pull,.138*h*pull)+" scale("+(1-pull*.095)+")";
+      mat.style.opacity=String(band(t,.077,.47));
+      front.opacity=String(band(t,.615,.867));
+      die?.draw(t);
+      leave(band(t,0,.36),-.055*w,-.03*h);
+      enter(1-band(t,.688,1),.037*w,.028*h);
     });
   }
   // A final quarter-turn from the log to the open reader. Leave a generous

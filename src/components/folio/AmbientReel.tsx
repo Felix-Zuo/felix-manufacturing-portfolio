@@ -1,15 +1,28 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { conserveData, movieURL, playbackSource, readClip } from "./clipBuffer";
+import { conserveData, limitedDelivery, movieURL, playbackSource, readClip } from "./clipBuffer";
 import styles from "./AmbientReel.module.css";
 
-type Props = { src: string; active: boolean };
+type Props = {
+  src: string;
+  active: boolean;
+  /** Preload the next shot while its predecessor is playing. */
+  cue?: "prepare" | "play";
+};
 type NetworkEvents = EventTarget & { saveData?: boolean; downlink?:number; effectiveType?:string };
 
 /** An optional, silent continuation of the stationary frame underneath it. */
-export function AmbientReel({ src, active }: Props) {
+export function AmbientReel({ src, active, cue }: Props) {
   const player = useRef<HTMLVideoElement>(null);
+  const priming = useRef(cue === "prepare");
+  const wake = useRef<(() => void) | null>(null);
+  const connectedShot = cue !== undefined;
+  useEffect(() => {
+    priming.current = cue === "prepare";
+    if (priming.current) player.current?.pause();
+    else wake.current?.();
+  }, [cue]);
 
   useEffect(() => {
     const video = player.current;
@@ -18,7 +31,9 @@ export function AmbientReel({ src, active }: Props) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const data = matchMedia("(prefers-reduced-data: reduce)");
     const network = (navigator as Navigator & { connection?: NetworkEvents }).connection;
-    const light=(network?.downlink??100)<7 || /(^|-)2g|3g/.test(network?.effectiveType??"");
+    const book = connectedShot ? video.closest<HTMLElement>("[data-portfolio]") : null;
+    const moving = () => book?.dataset.chapterPhase === "travel";
+    const light=limitedDelivery();
     let request: AbortController | undefined;
     let objectURL: string | undefined;
 
@@ -43,8 +58,9 @@ export function AmbientReel({ src, active }: Props) {
         video.pause();
         return;
       }
+      if (moving()) video.pause();
       if (request) {
-        if(objectURL && video.paused)void video.play().catch(()=>{});
+        if(video.hasAttribute("src") && video.paused && !priming.current && !moving())void video.play().catch(()=>{});
         return;
       }
       const controller = new AbortController();
@@ -61,15 +77,23 @@ export function AmbientReel({ src, active }: Props) {
           const file = parts && !parts[1].endsWith("/mobile/")
             ? movieURL(parts[1], parts[2]) + (parts[3] ?? "")
             : candidate;
-          const blob = await readClip(file, controller.signal);
-          if (controller.signal.aborted) return;
-          objectURL = URL.createObjectURL(blob);
-          video.src = objectURL;
+          const url=file.includes("/at-rest-75/") && !file.includes("?") ? file+"?v=17" : file;
+          if (connectedShot) {
+            // Byte ranges let the browser cue a moving surface before
+            // the preceding camera shot comes to rest.
+            video.src=url;
+            video.load();
+          } else {
+            const blob = await readClip(url, controller.signal);
+            if (controller.signal.aborted) return;
+            objectURL = URL.createObjectURL(blob);
+            video.src = objectURL;
+          }
           // A first download can finish while hidden. Keep it ready for the
           // next visibility event instead of abandoning a pending request.
-          if(allowed())await video.play();
+          if(allowed() && !priming.current && !moving())await video.play();
         } catch (e) {
-          if(e instanceof DOMException && e.name==="AbortError" && !allowed())return;
+          if(e instanceof DOMException && e.name==="AbortError" && (!allowed() || priming.current || moving()))return;
           // The fully rendered end frame remains on screen on decode or policy failure.
           if (!controller.signal.aborted) stop();
         }
@@ -89,9 +113,23 @@ export function AmbientReel({ src, active }: Props) {
     video.addEventListener("error", stop);
     // A still is already on screen. Give the next camera leg priority on a
     // cold connection, and never fetch an ambient loop for a passing stop.
-    const start=window.setTimeout(synchronize,light?1500:460);
+    // A chapter can sit entirely behind the fixed masthead at rest.
+    // Let the intersection observer settle before waking the outgoing clip.
+    let resume=0;
+    const freeze = book && new MutationObserver(()=>{
+      cancelAnimationFrame(resume);
+      if(moving())synchronize();
+      else resume=requestAnimationFrame(synchronize);
+    });
+    if (book && freeze) freeze.observe(book, {attributes:true, attributeFilter:["data-chapter-phase"]});
+    wake.current=synchronize;
+    const start=connectedShot ? 0 : window.setTimeout(synchronize,light?1500:460);
+    if (connectedShot) synchronize();
     return () => {
-      clearTimeout(start);
+      freeze?.disconnect();
+      cancelAnimationFrame(resume);
+      wake.current=null;
+      if (start) clearTimeout(start);
       motion.removeEventListener("change", synchronize);
       data.removeEventListener("change", synchronize);
       network?.removeEventListener("change", synchronize);
@@ -101,8 +139,8 @@ export function AmbientReel({ src, active }: Props) {
       video.removeEventListener("error", stop);
       stop();
     };
-  }, [active, src]);
+  }, [active, src, connectedShot]);
 
   return <video ref={player} className={styles.video} hidden={!active} aria-hidden="true"
-    data-ambient-reel="" preload="none" muted loop playsInline disablePictureInPicture tabIndex={-1} />;
+    data-ambient-reel="" preload={connectedShot?"auto":"none"} muted loop playsInline disablePictureInPicture tabIndex={-1} />;
 }

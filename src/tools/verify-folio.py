@@ -12,6 +12,12 @@ EXHIBITS = (
     "data-pocket-lab", "hulunguard", "six-sigma-study",
 )
 PROJECTS = ("erp", "shipping", *EXHIBITS)
+CHAPTERS = [
+    "factory", "programs", "hub", "revision", "markets", "methods",
+    "erp", "receipt", "stocktake", "shipping", "landfall", "simulation", "trials",
+    "notice-desk", "reports", "release", "assembly", "verification", "reader",
+    "profile", "experience", "study", "contact",
+]
 
 
 def visit(page, path):
@@ -50,7 +56,7 @@ def camera(page):
     assert page.evaluate("scrollY < 5")
     page.keyboard.press("PageDown")
     station(page, 4)
-    # The reading project is linked to the studio display. An SVG link with
+    # The drawing on the desk represents a link. An SVG link with
     # pointer-events:all can intercept the whole page even at zero opacity.
     page.evaluate("""() => {
         const root=document.querySelector("[data-chapters-guided]");
@@ -78,6 +84,28 @@ def camera(page):
     print("Camera, resume, keyboard handoff and monitor hit areas passed")
 
 
+def build_week(page, lang):
+    visit(page, f"/?lang={lang}#methods")
+    week = page.locator("#methods [data-schedule]")
+    week.wait_for()
+    controls = week.locator("button[aria-pressed]")
+    assert controls.count() == 5
+    assert week.get_attribute("data-schedule") == "16"
+    output = week.locator('[role="status"]')
+    assert "120" in output.inner_text()
+    assert week.locator("svg[data-gantt] > rect").count() == 5
+    notes = set()
+    for i in (0, 1, 2, 4, 3):
+        button = controls.nth(i)
+        button.click()
+        key = f"2026-04-{13+i}"
+        assert output.locator("time").get_attribute("datetime") == key
+        assert button.get_attribute("aria-pressed") == "true"
+        notes.add(output.locator("span").inner_text())
+    assert len(notes) == 5
+    print(lang, "planning dates and handoffs passed")
+
+
 def projects(page, lang):
     visit(page, f"/?lang={lang}#work")
     page.wait_for_selector("#work [data-exhibit=takt-simulator]")
@@ -88,7 +116,12 @@ def projects(page, lang):
     for card, project in zip(cards.all(), EXHIBITS):
         assert card.locator("h2").inner_text().strip()
         assert card.locator("[data-artwork] > :first-child").is_visible()
-        assert card.locator("[data-artwork] figcaption").inner_text().strip()
+        if project == "ops-platform":
+            # The release decision is next to the order, linked to the tag.
+            assert card.locator("[data-artwork]").get_attribute("aria-describedby") == "release-decision"
+            assert "OP-40" in card.locator("#release-decision").inner_text()
+        else:
+            assert card.locator("[data-artwork] figcaption").inner_text().strip()
         assert card.locator(f'[data-project-room="{project}"]').count() == 1
         assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"), project
     page.wait_for_function("document.querySelector('#work').getBoundingClientRect().top < 135")
@@ -165,7 +198,7 @@ def navigation(page, lang):
     page.locator("header [data-index-open]").click()
     page.wait_for_selector("dialog[open]")
     links = page.locator("[data-index-dest]")
-    assert links.count() == 19
+    assert links.evaluate_all("list=>list.map(a=>a.dataset.indexDest)") == CHAPTERS
     # The optional index must follow the same order as the scrolled page.
     assert links.evaluate_all("list=>list.slice(1).map(a=>a.dataset.indexDest)") == page.locator(
         "[data-chapter-stop]"
@@ -205,10 +238,8 @@ def inline_story(page):
     page.wait_for_function("Math.abs(document.querySelector('#erp').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 3")
     page.mouse.move(664, 418)
     # No buttons, project picker or dialog should be needed to see these outcomes.
-    names = ["erp", "stocktake", "shipping"]
+    names = CHAPTERS[CHAPTERS.index("erp"):]
     displays = page.locator("[data-exhibit]").evaluate_all("els=>els.map(e=>e.id)")
-    names += displays
-    names += ["profile", "experience", "study", "contact"]
     for i, name in enumerate(names):
         if i:
             page.mouse.wheel(0, 116)
@@ -226,15 +257,25 @@ def inline_story(page):
             }""", arg=name)
         if name == "erp":
             page.wait_for_selector("#erp [data-late=true]")
+        elif name == "receipt":
+            assert page.locator("#receipt").get_attribute("data-late") == "true"
+            assert all(n in page.locator("#receipt h2").inner_text() for n in ("50", "48"))
+            page.wait_for_function("document.querySelector('#receipt [data-pack] img').naturalWidth > 0")
         elif name == "stocktake":
             page.wait_for_selector("#stocktake [data-both=true]")
-            assert page.locator("#stocktake li[data-filled=true] svg").count() == 2
+            assert page.locator("#stocktake li[data-filled=true] img[data-seal-tray]").count() == 2
+            page.wait_for_function("Array.from(document.querySelectorAll('#stocktake img[data-seal-tray]')).every(x=>x.complete && x.naturalWidth===1024)")
             assert page.locator("#stocktake [data-project-room]").get_attribute("href").endswith("sample=4")
         elif name == "shipping":
             assert "15:20" in page.locator('#shipping p[aria-hidden=false]').last.inner_text()
             assert "15:20" in page.locator('#shipping [data-port-call="1"]').inner_text()
             notes = page.locator("#shipping [data-advisory]")
             assert notes.count() == 3 and all(note.is_visible() for note in notes.all())
+        elif name == "landfall":
+            page.wait_for_function("""()=>[...document.querySelectorAll('#landfall time')]
+                .map(e=>e.textContent).join('/')==='08:00/15:20'""")
+        elif name == "trials":
+            assert "90%" in page.locator("#trials dl").inner_text()
         elif name == "notice-desk":
             schedule = page.locator("#notice-desk [data-handover]").inner_text()
             assert all(code in schedule for code in ["A01", "B01", "R3", "R2"])
@@ -257,6 +298,64 @@ def inline_story(page):
     }""")
     assert page.locator("#study input[type=range]").input_value() == "100"
     print("Scroll-only visit from factory ERP through all projects to contact and back to the light table passed")
+
+
+def hold_frame(page):
+    """The film under the word “shift” must respect the reader's pause."""
+    visit(page, "/?lang=en#reader")
+    page.wait_for_function("""() => {
+        const book = document.querySelector("[data-chapters-guided]")
+        const page = document.getElementById("reader")
+        return book && page && Math.abs(page.getBoundingClientRect().top -
+            document.querySelector("header").offsetHeight) < 5 && book.dataset.chapterPhase === "rest"
+    }""")
+    player = page.locator("#profile video")
+    button = page.locator("#profile [data-inline-film] button")
+    page.mouse.move(380, 355)
+
+    def turn(d):
+        page.mouse.wheel(0, 116 * d)
+        page.wait_for_function("document.querySelector('[data-chapters-guided]').dataset.chapterPhase==='travel'")
+        page.wait_for_timeout(370)
+        assert player.evaluate("el=>el.paused")
+        page.wait_for_function("document.querySelector('[data-chapters-guided]').dataset.chapterPhase!=='travel'")
+        page.wait_for_timeout(180)
+
+    turn(1)
+    page.wait_for_function("""() => {
+        const v = document.querySelector("#profile video")
+        return !v.paused && v.currentTime > .2 && v.dataset.visible === "true"
+    }""")
+    button.click()
+    page.wait_for_function("document.querySelector('#profile video').paused")
+    stamp = player.evaluate("v=>v.currentTime")
+    turn(-1)
+    turn(1)
+    assert player.evaluate("v=>v.paused")
+    assert abs(player.evaluate("v=>v.currentTime") - stamp) < .04
+    button.click()
+    page.wait_for_function("""t => {
+        const v = document.querySelector("#profile video")
+        return !v.paused && Math.abs(v.currentTime-t)>.05
+    }""", arg=stamp)
+    print("Book to night shift, match frame, manual pause and resume passed")
+
+
+def delivery_reply(page, lang):
+    # Follow one material receipt through the purchase suggestion and the
+    # customer reply. The second count example must remain independent.
+    visit(page, f"/?lang={lang}&shot=2#erp")
+    page.wait_for_selector('#erp input[value="18"]:checked', state="attached")
+    for day, short, shot in ((15, False, "signoff"), (18, True, "late")):
+        option = page.locator(f'#erp label:has(input[value="{day}"])')
+        option.click()
+        page.wait_for_selector(f'#erp input[value="{day}"]:checked', state="attached")
+        page.wait_for_selector(f'#receipt[data-late="{str(short).lower()}"]', state="attached")
+        page.wait_for_selector(f'#profile [data-reply="{day}"]', state="attached")
+        page.wait_for_selector(f'#profile [data-inline-film="{shot}"]', state="attached")
+        reply = page.locator("#profile [data-reply] p").text_content()
+        assert ("48" if short else "15") in reply, reply
+    print(lang, "Both ERP delivery dates reach the corresponding reply and camera")
 
 
 def count_cards(page, lang):
@@ -340,10 +439,13 @@ def check(browser, lang, mobile):
         if not mobile:
             camera(page)
             inline_story(page)
+            hold_frame(page)
         projects(page, lang)
         navigation(page, lang)
         study(page, lang)
         voyage(page, lang)
+        delivery_reply(page, lang)
+        build_week(page, lang)
         count_cards(page, lang)
         if mobile:
             touch_art(page, lang)

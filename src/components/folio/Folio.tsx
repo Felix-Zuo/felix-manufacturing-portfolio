@@ -1,7 +1,9 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {memo, useEffect, useRef, useState} from "react";
 import {ChevronDown, ChevronUp, GalleryVerticalEnd, List} from "lucide-react";
+import {usePagePreparation} from "./usePagePreparation";
+import {Monogram} from "./Monogram";
 import {AfterHours} from "./AfterHours";
 import {CustomerPrograms} from "./CustomerPrograms";
 import {ErpCase} from "./ErpCase";
@@ -13,6 +15,7 @@ import {Opening} from "./Opening";
 import {DemoShortcut,ProjectOverlay} from "./ProjectRoom";
 import {Profile} from "./Profile";
 import {SceneIndex} from "./SceneIndex";
+import {Landfall} from "./Landfall";
 import {ShippingCase} from "./ShippingCase";
 import {WorkStories} from "./PracticeCases";
 import {Experience} from "./WorkIndex";
@@ -20,6 +23,7 @@ import {useFolioLanguage} from "./folioLanguage";
 import {folioName} from "./folioIdentity";
 import {firstOf, indexFromLocation, returnIndex, shots, tourLink, type Locale} from "./guidedShots";
 import {useReadingDrag} from "./useReadingDrag";
+import {useExhibitPresence} from "./useExhibitPresence";
 import {useReadingMotion} from "./useReadingMotion";
 import {useChapterMotion} from "./useChapterMotion";
 import styles from "./Folio.module.css";
@@ -42,23 +46,25 @@ function NoticePage({lang, switchLanguage}:{lang:Locale;switchLanguage:()=>void}
   </div>;
 }
 
-function PortfolioSections({lang}:{lang:Locale}) {
+const PortfolioSections=memo(function PortfolioSections({lang}:{lang:Locale}) {
   const en=lang==="en";
   const [initial]=useState(indexFromLocation);
+  const [delivery,setDelivery]=useState<15|18>(18);
   const group=shots[initial].group;
   const local=initial-firstOf(group)+1;
 
   return <>
     <CustomerPrograms lang={lang}/>
-    <ErpCase english={en}/>
+    <ErpCase english={en} onChoice={setDelivery}/>
     <ErpCase english={en} count/>
     <ShippingCase english={en} initialShot={group==="shipping"?local:1}/>
+    <Landfall en={en}/>
     <WorkStories lang={lang}/>
-    <Profile lang={lang} links={{experience:"#experience",contact:"#contact"}}/>
+    <Profile lang={lang} delivery={delivery} links={{experience:"#experience",contact:"#contact"}}/>
     <Experience lang={lang}/>
     <FactoryStudy english={en}/>
   </>;
-}
+});
 
 function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) {
   const en=lang!=="zh";
@@ -67,8 +73,12 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
   const [guided,setGuided]=useState(() => {
     try { return sessionStorage.getItem("folio-reading-mode") !== "free"; } catch { return true; }
   });
+  const [staging,prepare]=useState<Locale|null>(null);
+  const listing=lang??staging;
   const chosen=Boolean(lang);
+  usePagePreparation(page,chosen && !!staging && guided);
   useChapterMotion(page,chosen,guided);
+  useExhibitPresence(page,chosen);
   useReadingMotion(page,chosen);
   useReadingDrag(page,chosen);
   useEffect(()=>{
@@ -81,11 +91,12 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
     observer.observe(hero);
     return ()=>observer.disconnect();
   },[chosen]);
-  return <div ref={page} className={styles.folio+" "+styles.portfolio+" "+journey.book} lang={en?"en":"zh-CN"}>
+  return <div ref={page} data-portfolio="" className={styles.folio+" "+styles.portfolio+" "+journey.book} lang={listing==="zh"?"zh-CN":"en"}
+    data-setting={!!staging && !lang || undefined} data-reserve={!!staging && guided || undefined}>
     {lang && <>
       <a className={styles.skip} href="#programs">{en?"Skip to customer programs":"跳到客户项目"}</a>
       <header className={styles.mast} data-reading={reading}>
-        <a className={styles.brand} href="#factory" translate="no">{folioName[lang]}</a>
+        <a className={styles.brand} href="#factory" translate="no" aria-label={folioName[lang]}><Monogram/><span>{folioName[lang]}</span></a>
         <FolioMotionUI lang={lang}/>
         <SceneIndex lang={lang}/>
         <DemoShortcut lang={lang}/>
@@ -98,12 +109,12 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
               setGuided(!guided);
             }}>
             {guided?<GalleryVerticalEnd size={14}/>:<List size={15}/>}
-            {en?(guided?"Guided":"Free scroll"):(guided?"逐幕浏览":"自由滚动")}
+            <span>{en?(guided?"Guided":"Free scroll"):(guided?"逐幕":"自由")}</span>
           </button>
           {guided && <button type="button" data-chapter-step="next" aria-label={en?"Next reading stop":"下一个展示点"}><ChevronDown size={16}/></button>}
         </div>
         <nav aria-label={en?"Portfolio navigation":"网站导航"}>
-          <a href="#programs">{en?"Programs":"客户项目"}</a>
+          <a href="#programs">{en?"Factory":"制造项目"}</a>
           <a href="#erp">{en?"Software":"软件作品"}</a>
           <a href="#profile">{en?"About":"关于我"}</a>
           <a href="#contact">{en?"Contact":"联系"}</a>
@@ -112,10 +123,10 @@ function Portfolio({lang,choose}:{lang:Locale|null;choose:(lang:Locale)=>void}) 
       </header>
     </>}
     <main>
-      <FactoryFilm lang={lang} choose={choose}/>
-      {lang && <PortfolioSections lang={lang}/>}
+      <FactoryFilm lang={lang} choose={choose} prepare={prepare}/>
+      {listing && <PortfolioSections lang={listing}/>}
     </main>
-    {lang && <AfterHours lang={lang}/>}
+    {listing && <AfterHours lang={listing}/>}
   </div>;
 }
 

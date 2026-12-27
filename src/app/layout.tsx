@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://felix-manufacturing-portfolio.vercel.app"),
-  title: "Felix Z — Manufacturing Operations & Independent Work",
+  title: "Felix Z — Manufacturing Operations & Software",
 };
 
 export default function RootLayout({

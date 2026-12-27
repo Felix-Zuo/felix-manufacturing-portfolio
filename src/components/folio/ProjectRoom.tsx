@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, MoveHorizontal, X } from "lucide-react";
 import type { Locale } from "./guidedShots";
 import { catalog, findEntry, projectPath, anchorFor, readSample } from "./projectCatalog";
+import { Monogram } from "./Monogram";
 import { ProjectDrawing } from "./ProjectDrawing";
 import { foldSheet, enterScene, useFolioDialog } from "./useFolioDialog";
 import styles from "./ProjectRoom.module.css";
@@ -195,7 +196,7 @@ export function ProjectRoom({id,lang,sample,onClose,onReturn}:RoomProps) {
   return <main className={styles.room} ref={region} data-project={entry.id} lang={en?"en":"zh-CN"} data-native-scroll="">
     <header className={styles.head}>
       <a href={home} onClick={onClose?e=>{if(plain(e)){e.preventDefault();onClose();}}:undefined}
-        aria-label={closeLabel} className={styles.wordmark}><i aria-hidden/><span>{en?"Felix Z":"左雅轩"}</span></a>
+        aria-label={closeLabel} className={styles.wordmark}><Monogram/><span>{en?"Felix Z":"左雅轩"}</span></a>
       <button type="button" className={styles.switcher} onClick={()=>setList(v=>!v)} aria-expanded={list}>
         {en?"All projects":"全部作品"} <ChevronDown size={17}/>
       </button>

@@ -17,7 +17,7 @@ export function InlineFilm({ clip, english, alt, caption, describedBy, ambient =
   const { stage, player, toggle, mode, showVideo } = useViewportFilm(
     clip, ambient ? "/portfolio/folio/at-rest-75/" : chapterBase, ambient,
   );
-  const still = clip + (ambient || mode === "static" || mode === "error" ? "-end.webp" : "-start.webp");
+  const still = clip + (ambient || mode === "static" || mode === "error" ? "-end.webp" : "-start.webp") + (ambient?"?v=17":"");
   const Icon = mode === "playing" ? Pause : mode === "ended" ? RotateCcw : Play;
   const label = mode === "playing" ? (english ? "Pause" : "暂停")
     : mode === "ended" ? (english ? "Replay" : "重播")
@@ -30,7 +30,7 @@ export function InlineFilm({ clip, english, alt, caption, describedBy, ambient =
         <source media="(max-width: 780px)" srcSet={chapterBase + "mobile/" + still}/>
         <img loading="lazy" width="1600" height="900" src={chapterBase + still} alt={alt} aria-describedby={describedBy}/>
       </picture>
-      <video ref={player} data-visible={showVideo} muted playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture/>
+      <video ref={player} data-visible={showVideo} loop={ambient} muted playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture/>
     </div>
     <div className={styles.legend}>
       {caption && <span>{caption}</span>}

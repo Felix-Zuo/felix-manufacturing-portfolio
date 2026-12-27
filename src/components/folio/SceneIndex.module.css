@@ -29,7 +29,15 @@
 .preview{display:block;position:relative}
 .window{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 75% 35%,#675042,#2d2925 80%);aspect-ratio:1.46;max-height:60svh}
 .window img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
-.window img[data-scene=hub],.window img[data-scene=programs]{object-fit:contain}
+.window img:is([data-scene=hub],[data-scene=programs],[data-scene=reader],[data-scene=release],[data-scene=stocktake],[data-scene=contact],[data-scene=assembly],[data-scene=receipt],[data-scene=revision]){object-fit:contain;background:#211e1b}
+.window img:is([data-scene=reader],[data-scene=release],[data-scene=receipt]){background:#543545;padding:5%}
+.window img[data-scene=programs]{background:#ddd8d1}
+.window img[data-scene=revision]{background:#efebe3}
+.window img[data-scene=stocktake]{background:#413a36;padding:6%}
+.window img[data-scene=markets]{background:#d8c6b1;object-fit:contain;padding:3%}
+.window img[data-scene=experience]{object-position:50% 14%}
+.window img[data-scene=contact]{background:#ea8953;padding:4%}
+.window img[data-scene=assembly]{background:#f8c451}
 .window img[data-current=false]{z-index:-1}
 .window::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#271a0f2e,transparent 23%,transparent 65%,#150c08a3);pointer-events:none}
 .window i{position:absolute;height:16px;width:16px;color:white;border:1px solid currentColor;border-width:1px 0 0 1px;z-index:1}

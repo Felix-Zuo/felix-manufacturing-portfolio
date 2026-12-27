@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Monogram } from "./Monogram";
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { folioName, workStatus } from "./folioIdentity";
 import styles from "./Entrance.module.css";
@@ -28,7 +29,8 @@ export function useLanguagePreview() {
   return {language:choice??initial,preview};
 }
 
-export function Entrance({ onChoose }: { onChoose: (lang: "en" | "zh") => void }) {
+type SelectLanguage = (lang: "en" | "zh") => void;
+export function Entrance({ onChoose, prepare }: { onChoose: SelectLanguage; prepare?: SelectLanguage }) {
   const cover = useRef<HTMLDivElement>(null);
   const artwork = useRef<HTMLDivElement>(null);
   const entering = useRef(false);
@@ -36,12 +38,10 @@ export function Entrance({ onChoose }: { onChoose: (lang: "en" | "zh") => void }
   const en=language==="en";
 
   function move(event: PointerEvent) {
-    if (event.pointerType !== "mouse" || entering.current || !artwork.current || !cover.current) return;
+    if (event.pointerType !== "mouse" || entering.current || !artwork.current) return;
     const x = event.clientX / innerWidth - .5;
     const y = event.clientY / innerHeight - .5;
-    artwork.current.style.setProperty("--dx", (x * 16).toFixed(1) + "px");
-    artwork.current.style.setProperty("--dy", (y * 13).toFixed(1) + "px");
-    artwork.current.style.setProperty("--flare", (x * 22).toFixed(1) + "%");
+    artwork.current.style.transform = `translate3d(${x*19}px,${y*13}px,0) rotate(${x*1.25}deg)`;
   }
   function enter(language: "en" | "zh") {
     if (entering.current) return;
@@ -51,34 +51,56 @@ export function Entrance({ onChoose }: { onChoose: (lang: "en" | "zh") => void }
       return;
     }
     const coverNode = cover.current;
+    const steel=artwork.current?.querySelector("img");
+    const floatPose=steel && getComputedStyle(steel).transform;
     coverNode.dataset.leaving = "";
-    const fade = coverNode.querySelector("h1")!.animate(
+    if(steel && floatPose && floatPose!=="none")
+      steel.animate([{transform:floatPose},{transform:"none"}],{duration:468,easing:"cubic-bezier(.46,0,.16,1)",fill:"both"});
+    const lens=coverNode.parentElement?.querySelector<HTMLElement>("[data-gate-optics]");
+    const plate=artwork.current;
+    // The product is a full 16:9 transparent plate. Move the plate directly
+    // onto the predecoded first frame, even in portrait or ultrawide windows.
+    if (lens && plate) {
+      const r=lens.getBoundingClientRect();
+      const width=Math.max(r.width,r.height*16/9);
+      const x=r.left+r.width/2-width/2-plate.offsetLeft;
+      const y=r.top+r.height/2-width*9/32-plate.offsetTop;
+      const scale=width/plate.offsetWidth;
+      plate.animate([{transform:getComputedStyle(plate).transform},
+        {transform:`translate3d(${x}px,${y}px,0) scale(${scale})`}],
+        {duration:475,easing:"cubic-bezier(.55,0,.29,1)",fill:"forwards"});
+    }
+    coverNode.querySelector("h1")!.animate(
       [{opacity:1, transform:"translateY(0)"}, {opacity:0, transform:"translateY(-.19em)"}],
       {duration:310, easing:"cubic-bezier(.46,0,.16,1)",fill:"forwards"}
     );
-    fade.onfinish = () => { if (coverNode.isConnected) onChoose(language); };
+    // Get the compositor running before we prepare the selected language.
+    // Never make a cold font/layout pass compete with frame one of the film.
+    if (prepare) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (coverNode.isConnected && document.visibilityState==="visible") prepare(language);
+    }));
+    window.setTimeout(()=>{ if (coverNode.isConnected) onChoose(language); },478);
   }
   return <div ref={cover} className={styles.cover} onPointerMove={move} lang={en?"en":"zh-CN"}>
     <div ref={artwork} className={styles.art} aria-hidden="true">
+      {/* The alpha plate and the first camera frame use the same optics. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={entranceBase+"cover.webp"} alt="" width="1920" height="1080" fetchPriority="high" draggable="false"/>
+      <img src={entranceBase+"part.webp?v=17"} alt="" width="2304" height="1296" fetchPriority="high" draggable="false"/>
     </div>
     <div className={styles.imprint}>
-      <div className={styles.signature}>
-        <span className={styles.mark} aria-hidden="true"><i/><i/><i/></span>
-        <span>{en?"Manufacturing operations":"制造营运"}<br/>{en?"Independent developer":"独立开发者"}</span>
-      </div>
+      <Monogram/>
       <span className={styles.availability}>{workStatus[language]}</span>
     </div>
     <div className={styles.titleBlock}>
       <h1 translate="no">{folioName[language]}</h1>
-      <p>{en?"I manage wheel bearing projects and build software for the factory floor.":"我负责轮毂轴承项目，也为车间开发软件。"}</p>
+      <p>{en?<><span>Manufacturing operations.</span><span>Independent developer.</span></>:<><span>在工厂里做项目，</span><span>也给车间写软件。</span></>}</p>
     </div>
     <div className={styles.bottom}>
-      {/* Before hydration, the browser can still carry the choice to the page. */}
-      <form className={styles.chooser} method="get" aria-label={en?"Choose your language":"选择语言"}>
-        <button lang="en" name="lang" value="en" type="submit" {...preview("en")} onClick={e=>{e.preventDefault();enter("en");}}>English<ArrowUpRight aria-hidden size={20}/></button>
-        <button lang="zh-CN" name="lang" value="zh" type="submit" {...preview("zh")} onClick={e=>{e.preventDefault();enter("zh");}}>中文<ArrowUpRight aria-hidden size={20}/></button>
+      <form className={styles.chooser} method="get" aria-label={en?"Choose your language":"选择语言"} data-language={language}>
+        {(["zh","en"] as const).map(lang=><button key={lang} lang={lang==="zh"?"zh-CN":"en"} name="lang" value={lang} type="submit"
+          {...preview(lang)} onClick={e=>{e.preventDefault();enter(lang);}}>
+          {lang==="zh"?"中文":"English"}<ArrowRight aria-hidden size={21} strokeWidth={1.8}/>
+        </button>)}
       </form>
     </div>
   </div>;

@@ -91,13 +91,20 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
   photo.alt="";
   photo.src=aerial.currentSrc || aerial.dataset.source!;
   photo.style.cssText=`position:absolute;top:0;left:0;display:block;width:${sea.width}px;height:${sea.height}px;transform-origin:0 0;will-change:transform;`;
-  const macro=new Image();
-  macro.alt="";
-  macro.src="/portfolio/folio/materials-desk.webp";
-  macro.style.cssText=`position:absolute;top:0;left:0;display:block;width:${1122*nativeScale}px;height:${1402*nativeScale}px;max-width:none;transform-origin:0 0;will-change:transform;`;
-  const benchOrigin=`translate3d(${deskLens.x-960.25*nativeScale}px,${deskLens.y-550.75*nativeScale}px,0)`;
-  gate.append(macro,photo);
+  // An isolated photographic plate is cheaper than enlarging an entire page
+  // of tiny digits and individual seals. Start it under the count sheet.
+  const macro=document.createElement("div");
+  macro.setAttribute("aria-hidden","true");
+  macro.style.cssText="position:absolute;pointer-events:none;contain:strict;inset:0;z-index:-1;transform-origin:0 0;will-change:transform;";
+  macro.style.background=bg.background;
+  const overflow=bench.style.overflow;
+  bench.style.overflow="visible";
+  bench.prepend(macro);
+  gate.append(photo);
   document.body.append(gate);
+  const toLocal="translate3d("+(-plate.left)+"px,"+(top-plate.top)+"px,0) ";
+  const toWorld=" translate3d("+plate.left+"px,"+(plate.top-top)+"px,0)";
+  const seaCrop=[sea.top-top,width-sea.right,height+top-sea.bottom,sea.left];
   let registration="";
   let cameraState: string | undefined;
   function focusCrane(group: SVGGElement) {
@@ -112,15 +119,17 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
     seaLens.scale = magnification / (.66311 * sea.width * m.a / 1672);
     registration=`translate3d(${sea.left+sea.width*m.e/1000}px,${sea.top-top+sea.height*m.f/562.5}px,0) scale(${m.a},${m.d})`;
   }
-  // Only the clean aerial plate should be in the close-up. The interactive
-  // route, labels and clock reappear on the pull-back, at their original scale.
-  const hud = [
-    ...chart.querySelectorAll<SVGElement>(':scope > rect, :scope > g:last-child, [data-chart-camera] > :not(image,[data-active="false"])'),
-    chart.parentElement?.previousElementSibling,
-  ].filter((el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement);
-  const saved = hud.map(el => ({ opacity: el.style.opacity, transition: el.style.transition }));
-  const paper = folder.style.transform;
-  hud.forEach(el => { el.style.transition = "none"; });
+  // Keep the SVG, clock, tables and type at native size under the pull-back.
+  const labels: (HTMLElement|SVGSVGElement)[]=[chart,...voyage.querySelectorAll<HTMLElement>("[data-copy]")];
+  const caption=chart.parentElement?.previousElementSibling;
+  if(caption instanceof HTMLElement)labels.push(caption);
+  const leave=desk.querySelector<HTMLElement>("[data-copy]");
+  const saved=[...labels,folder,...(leave?[leave]:[])].map(node=>{
+    const {opacity,transform,translate,willChange}=node.style;
+    return ()=>Object.assign(node.style,{opacity,transform,translate,willChange});
+  });
+  folder.style.willChange="transform,opacity";
+  const paper=folder.style.transform;
 
   function fly(lens: Lens, phase: number, t: number) {
     if (phase === 0) return "none";
@@ -136,39 +145,42 @@ export function portMatch(desk: HTMLElement, voyage: HTMLElement, top: number, h
     return `translate3d(${cx}px,${cy}px,0) rotate(${turn}deg) scale(${scale}) ${tilt} translate3d(${-lens.x}px,${-lens.y}px,0)`;
   }
 
-  let previousReveal = -1;
   return {
     draw(t: number) {
       focusCrane(camera);
-      const release = ease(t, 0, .34);
-      folder.style.transform = `translate3d(${-92 * release}%,${14 * release}%,0) rotate(${-1 - 9 * release}deg)`;
-      const blend = ease(t, .425, .575);
-      const approach=fly(deskLens,ease(t,0,.475),t);
-      const macroReady=macro.complete && macro.naturalWidth>0;
-      const detail=macroReady?ease(t,.325,.385):0;
-      macro.style.opacity=String(blend===1?0:detail);
-      if(detail && blend<1)macro.style.transform=approach+" "+benchOrigin;
-      const pastDesk=detail===1 || blend===1;
-      desk.style.opacity=pastDesk?"0":"1";
-      desk.style.transform=pastDesk?"none":approach;
-      const pose=fly(seaLens, 1 - ease(t,.523,1),t);
+      const release=ease(t,0,.26);
+      folder.style.transform=release===0?paper:
+        `translate3d(${-93*release}%,${14*release}%,0) rotate(${-1-6*release}deg)`;
+      folder.style.opacity=String(1-ease(t,.055,.176));
+      if(leave){
+        leave.style.translate=(-width*.149*release)+"px 0";
+        leave.style.opacity=String(1-ease(t,.003,.084));
+      }
+      if(t<.59)macro.style.transform=toLocal+fly(deskLens,ease(t,.04,.47),t)+toWorld;
+      const blend=ease(t,.424,.562);
       const closeup=photo.complete && photo.naturalWidth>0;
-      const revealChart=closeup?ease(t,.697,.731):blend;
-      const revealPhoto=closeup?blend*(1-ease(t,.732,.772)):0;
-      photo.style.opacity=String(revealPhoto);
-      if(revealPhoto>0)photo.style.transform=pose+" "+registration;
-      voyage.style.opacity=String(revealChart);
-      voyage.style.transform = revealChart>0?pose:"none";
-      const reveal = ease(t, .75, .97);
-      if(reveal!==previousReveal) {
-        previousReveal=reveal;
-        hud.forEach((el, i) => { el.style.opacity = reveal === 1 ? saved[i].opacity : String(reveal); });
+      // In both directions the last pixel of the animated crop is registered
+      // to the live chart. Its ship is already moving when the overlay clears.
+      const approach=1-ease(t,.53,.938);
+      const alpha=closeup?blend*(1-ease(t,.938,.973)):0;
+      if(alpha>0){
+        photo.style.transform=fly(seaLens,approach,t)+" "+registration;
+        const trim=ease(t,.61,.938);
+        gate.style.clipPath="inset("+seaCrop.map(n=>Math.max(0,n*trim)).join("px ")+"px)";
+      }
+      gate.style.opacity=String(alpha);
+      voyage.style.opacity=String(closeup?ease(t,.562,.61):blend);
+      desk.style.opacity=t>.61?"0":"1";
+      for(const [i,el] of labels.entries()){
+        const visible=ease(t,i===0?.885:.676+Math.min(i,6)*.023,i===0?.998:.947+Math.min(i,6)*.007);
+        el.style.opacity=String(visible);
       }
     },
     dispose() {
+      macro.remove();
+      bench.style.overflow=overflow;
+      saved.forEach(restore=>restore());
       gate.remove();
-      folder.style.transform = paper;
-      hud.forEach((el, i) => { Object.assign(el.style, saved[i]); });
     },
   };
 }

@@ -5,7 +5,6 @@ import {ProjectLink} from "./ProjectRoom";
 import { useEffect, useId, useState } from "react";
 import { ArrowUpRight, RotateCcw } from "lucide-react";
 import styles from "./ShippingCase.module.css";
-import { VoyageFilm } from "./VoyageFilm";
 import { ShippingChart } from "./ShippingChart";
 
 // Synthetic voyage and port diagram. The public product distinguishes a
@@ -24,7 +23,7 @@ const reports = [
   {
     label: ["Arrival recorded", "已确认到港"], day: 18, at: "16:00", status: ["At port", "已抵港"],
     guide: ["Port-area reference point", "港区参考位置"],
-    result: ["The ship arrived at 15:20, seven hours and twenty minutes late. I’m waiting for the berth and unloading times before sending a truck.", "原定 08:00 抵港，实际 15:20 到，晚了 7 小时 20 分钟。派车之前，我还得确认靠泊和卸货时间。"],
+    result: ["At 15:20 the agent confirmed arrival. There’s still no berth assignment or unloading time.", "船代在 15:20 确认抵港。靠泊和卸货时间还没定，系统保留这两项待确认的状态。"],
   },
 ] as const;
 
@@ -42,7 +41,7 @@ const watchNotes = [
 
 export function ShippingCase({ english, initialShot = 2 }: { english: boolean; initialShot?: number }) {
   const [selected, select] = useState([1, 2, 3].includes(initialShot) ? initialShot - 1 : 1);
-  const [voyage, setVoyage] = useState<"chart" | "film" | number>(() => typeof window !== "undefined"
+  const [voyage, setVoyage] = useState<"chart" | number>(() => typeof window !== "undefined"
     && location.hash === "#shipping" && new URLSearchParams(location.search).has("shot") ? selected : "chart");
   const [manualRisk,selectAdvisory]=useState<number|null>(null);
   const advisory=manualRisk??[2,1,0][selected];
@@ -51,7 +50,7 @@ export function ShippingCase({ english, initialShot = 2 }: { english: boolean; i
   const report = reports[selected];
   const tr = (en: string, zh: string) => english ? en : zh;
   const june = (day: number, time: string) => tr(`${day} Jun ${time}`, `6月${day}日 ${time}`);
-  const [chartReplay, setChartReplay] = useState(false);
+  const [replay, setReplay] = useState(0);
   useEffect(()=>{
     function fromExample(){
       if(location.hash!=="#shipping")return;
@@ -60,7 +59,7 @@ export function ShippingCase({ english, initialShot = 2 }: { english: boolean; i
       select(step);
       selectAdvisory(null);
       setVoyage(step);
-      setChartReplay(false);
+      setReplay(0);
     }
     window.addEventListener("folio-project",fromExample);
     return ()=>window.removeEventListener("folio-project",fromExample);
@@ -69,9 +68,9 @@ export function ShippingCase({ english, initialShot = 2 }: { english: boolean; i
   return (
     <section id="shipping" className={styles.shipping} aria-labelledby={id+"title"}>
       <div className={styles.inner} data-chapter-stop="" data-motion-stage="voyage" data-chapter-duration="3990">
-        <div data-copy="" className={styles.head}>
-          <h2 data-reveal="title" id={id+"title"}>{english ? "Shipping Control Tower" : "海运在途监控"}</h2>
-          <div className={styles.destinations}>
+        <div className={styles.head}>
+          <h2 data-copy="" data-reveal="title" id={id+"title"}>{english ? "Shipping Control Tower" : "海运在途监控"}</h2>
+          <div data-copy="" className={styles.destinations}>
           <ProjectLink id="shipping" lang={english?"en":"zh"} sample={selected}/>
           <a data-reveal="text" data-delay="1" href="https://shipping-control-tower.vercel.app/" target="_blank" rel="noreferrer">
             {english ? "Visit the live site" : "打开海运监控站"}<ArrowUpRight aria-hidden size={19}/>
@@ -82,21 +81,20 @@ export function ShippingCase({ english, initialShot = 2 }: { english: boolean; i
           <figure className={styles.log} aria-label={tr("Sample voyage record", "模拟航次记录")}>
 
             <div className={styles.voyageStage} data-reading-static="">
-              {!chartReplay ? <>
+              <>
                 <div className={styles.imprint}><strong>{tr("MV Blue Fern", "蓝蕨号")}</strong><span>BF–17</span></div>
-                <ShippingChart english={english} risk={advisory} onReport={select} waypoint={typeof voyage === "number" ? voyage : null}/>
+                <ShippingChart replay={replay} english={english} risk={advisory} onReport={select} waypoint={typeof voyage === "number" ? voyage : null}/>
                 <div data-copy="" className={styles.chartIndex} lang={english ? "en" : "zh-CN"}>
                   <div className={styles.time}>
                     <strong key={report.status[0]}>{report.status[lang]}</strong>
                     <time>{june(report.day, report.at)} UTC</time>
                   </div>
                   <span>{report.guide[lang]}</span>
-                  <button type="button" onClick={() => setChartReplay(true)}>
+                  <button type="button" onClick={() => {setVoyage("chart");selectAdvisory(null);setReplay(n=>n+1);}}>
                     <RotateCcw size={13} aria-hidden="true"/>{tr("Chart replay", "航图回放")}
                   </button>
                 </div>
-              </> : <VoyageFilm key={voyage} english={english} leg={typeof voyage === "number" ? voyage : null} selected={selected}
-                onFull={() => setVoyage("film")} onChart={() => setChartReplay(false)}/>}
+              </>
             </div>
             <dl data-copy="" className={styles.manifest} aria-label={tr("Port call schedule in UTC","挂靠计划与实绩，时间为 UTC")}>
               {[
@@ -116,14 +114,14 @@ export function ShippingCase({ english, initialShot = 2 }: { english: boolean; i
             </figcaption>
           </figure>
           <div data-copy="" className={styles.editorial}>
-            <div className={styles.intro} data-reveal="text"><h3>{english ? "When should we send a truck?" : "什么时候派车去提货？"}</h3>
+            <div className={styles.intro} data-reveal="text"><h3>{english ? "Where are those twelve crates?" : <>那 12 箱外圈<br/>到哪了？</>}</h3>
             <p>{english
-              ? "I built a tracker that matches carrier updates, forecasts and port notices to each container. This one holds twelve crates of bearing outer rings."
-              : "我把多家船司的船期、天气和港口通告放在一起，收货同事用箱号就能跟船。这次要提的是 12 箱轴承外圈。"}</p></div>
+              ? "A container of bearing outer rings is due in port. My tracker checks carrier schedules, weather and local news for anything that could delay pickup."
+              : "我做了一个海运监控站。用箱号就能跟船，查船期，再对照沿途天气、港口通告和当地新闻，提前判断提货会不会受影响。"}</p></div>
             <fieldset className={styles.picker} data-reveal="row">
               <legend>{english ? "Voyage updates" : "航次记录"}</legend>
               {reports.map((item, i) => <label key={item.status[0]}>
-                <input type="radio" name={id+"update"} checked={selected===i} onChange={() => { selectAdvisory(null); select(i); setVoyage(i); setChartReplay(false); }} />
+                <input type="radio" name={id+"update"} checked={selected===i} onChange={() => { selectAdvisory(null); select(i); setVoyage(i); setReplay(0); }} />
                 <span>{item.label[lang]}</span>
               </label>)}
             </fieldset>

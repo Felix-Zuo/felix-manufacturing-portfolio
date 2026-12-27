@@ -7,8 +7,8 @@ const course = outerPassage + " C613 276 619 235 660 176";
 const stops = [.23, .61, 1];
 const smooth = (n: number) => n * n * (3 - 2 * n);
 
-export function ShippingChart({ english, risk, waypoint, onReport }: {
-  english: boolean; risk: number; waypoint: number | null; onReport: (index: number) => void;
+export function ShippingChart({ english, risk, waypoint, onReport, replay }: {
+  english: boolean; risk: number; replay:number; waypoint: number | null; onReport: (index: number) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -28,19 +28,23 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
     const anchor = bearing.getTotalLength() / length;
     // The camera, route and ship share one course measured in image coordinates.
     const samples = Array.from({ length: 257 }, (_, i) => line.getPointAtLength(length * i / 256));
+    const heading = samples.map((_,i)=>{
+      const a=samples[Math.max(0,i-1)],b=samples[Math.min(256,i+1)];
+      return Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+    });
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let lastReport = -1;
     let frame = 0;
     function render(clock: number) {
       position.current = clock;
-      const distance = clock < .54 ? smooth(clock / .54) * anchor
-        : clock < .69 ? anchor : anchor + (1 - anchor) * smooth((clock - .69) / .31);
+      const distance = clock < .54 ? (1-(1-clock/.54)**1.72) * anchor
+        : clock < .66 ? anchor : anchor + (1 - anchor) * smooth((clock - .66) / .34);
       const at = distance * 256;
       const index = Math.min(255, Math.floor(at));
       const a = samples[index], b = samples[index + 1];
       const x = a.x + (b.x - a.x) * (at - index);
       const y = a.y + (b.y - a.y) * (at - index);
-      const tangent = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      const tangent = heading[index]+(heading[index+1]-heading[index])*(at-index);
       const zoom = 1 + .26 * smooth(distance);
       const focus = 120 + 435 * distance;
       // Pan the aerial photograph as a texture. Updating the ship, wake or
@@ -77,16 +81,25 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
       }
       frame = requestAnimationFrame(move);
     }
-    sync();
+    if(waypoint===null && replay && !motion.matches) {
+      const start=performance.now(),from=position.current??1;
+      const play=(now:number)=>{
+        const k=Math.min(1,(now-start)/4380);
+        if(motion.matches||document.hidden||!stage.hasAttribute("data-breath")){render(1);return;}
+        render(k<.13 ? from*(1-smooth(k/.13)) : (k-.13)/.87);
+        if(k<1)frame=requestAnimationFrame(play);
+      };
+      frame=requestAnimationFrame(play);
+    }else sync();
     const observer = new MutationObserver(sync);
-    if (waypoint === null) observer.observe(stage, { attributes: true, attributeFilter: ["style"] });
+    if (waypoint === null && !replay) observer.observe(stage, { attributes: true, attributeFilter: ["style"] });
     motion.addEventListener("change", sync);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       motion.removeEventListener("change", sync);
     };
-  }, [onReport, waypoint]);
+  }, [onReport, waypoint,replay]);
 
   return <div ref={viewport} className={styles.water}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,11 +119,11 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
         <path data-track="" d={course} pathLength="1" fill="none" stroke="#ffcf82" strokeWidth="3.2"
           strokeLinecap="round" strokeDasharray="1" strokeDashoffset=".16"/>
         <g className={styles.beacon} transform="translate(556 302)">
-          <circle r="5"/><circle r="14"/><path d="M-10 10L-26 28H-96"/>
+          <circle r="5"/><circle r="14"/><circle className={styles.pulse} r="14"/><path d="M-10 10L-26 28H-96"/>
           <text x="-99" y="48">{english ? "Anchorage" : "锚地"}</text>
         </g>
         <g className={styles.beacon} transform="translate(660 176)">
-          <circle r="5"/><circle r="14"/><path d="M-12 -12L-46 -49H-146"/>
+          <circle r="5"/><circle r="14"/><circle className={styles.pulse} r="14"/><path d="M-12 -12L-46 -49H-146"/>
           <text x="-146" y="-59">{english ? "Port waters" : "港区水域"}</text>
         </g>
         <g className={styles.layer} data-active={risk===0} fill="none" stroke="#ffd78a">
@@ -129,7 +142,7 @@ export function ShippingChart({ english, risk, waypoint, onReport }: {
             <path d="M-51 -6Q-104 -16 -160 -35L-110 -17 -41 -3Z M-54 5Q-115 24 -167 33L-100 13 -46 3Z"/>
             <path d="M-50 -3L-157 -6 -151 4 -53 4Z" opacity=".62"/>
           </g>
-          <image data-source="/portfolio/folio/blue-fern.webp" x="-52" y="-17.4" width="104" height="34.8"/>
+          <image className={styles.hull} data-source="/portfolio/folio/press/fern.webp" x="-52" y="-17.4" width="104" height="34.8"/>
         </g>
       </g>
     </g>

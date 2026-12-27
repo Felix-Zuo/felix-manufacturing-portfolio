@@ -1,3 +1,4 @@
+import {prepareSpread} from "./usePagePreparation";
 import { resolveSection } from "./folioDestinations";
 import { studioCamera } from "./StudioCamera";
 import { needsLightComposition, recordMotionFrame } from "./motionPace";
@@ -273,6 +274,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
       window.scrollTo({top:edge,behavior:"instant"});
       request();return true;
     }
+    if (dest.stage && dest.stage.el.dataset.prepared !== "yes") prepareSpread(dest.stage.el);
     const source=direction===1?spots.findLast(s=>s.y<=y+tolerance):spots.find(s=>s.y>=y-tolerance);
     if(!source)return false;
     const start={...source,y,offset:source.offset+y-source.y};
@@ -290,8 +292,9 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     releaseLayer();
     const tag=b.plane.dataset.plane||b.plane.id;
     const duration= !cross ? Math.min(500,220+Math.abs(b.y-a.y)*.45):
-      a.plane===factory?1160:tag==="hub-specimen"?1230:tag==="shipping"?1160:
-      b.plane.hasAttribute("data-exhibit")?(tag==="reader"||tag==="simulation"?1050:930):
+      a.plane===factory?1170:tag==="hub-specimen"?1350:tag==="verification"?1380:tag==="shipping"?1210:
+      tag==="landfall"?1260:tag==="simulation"?1250:tag==="revision"?1135:tag==="market-atlas"?1195:tag==="receipt"?985:tag==="trials"?980:
+      b.plane.hasAttribute("data-exhibit")?(tag==="reader"?1050:930):
       tag==="management"?1160:tag==="erp"?1080:tag==="stocktake"?1090:tag==="contact"?1250:tag==="study"?1170:tag==="profile"?1190:tag==="experience"?1090:860;
     const reveal=cross && direction===1 && !!dest.stage && !visited.has(dest.stage.el);
     if(cross && !reveal && dest.stage) {
@@ -300,7 +303,7 @@ function mount(page: HTMLElement, guided: boolean, resume: Bookmark|null, visite
     }
     const overlap=reveal && dest.stage && tag!=="hub-specimen"
       ? dest.plane.hasAttribute("data-exhibit") ? Math.min(duration*.57,durationOf(dest.stage)*.27)
-        :tag==="profile"?Math.min(duration*.96,durationOf(dest.stage)*.7)
+        :tag==="profile"||tag==="market-atlas"?Math.min(duration*.96,durationOf(dest.stage)*.7)
         :Math.min(duration*(tag==="shipping" ? .26 : .48),durationOf(dest.stage)*.2) : 0;
     if(reveal && dest.stage)paint(dest.stage,0);
     if(reveal && ["study","contact"].includes(tag)){

@@ -1,0 +1,87 @@
+.week {
+  --progress:var(--chapter-progress,1);
+  display:grid;
+  color:var(--programs-ink);
+  border-top:1px solid var(--programs-rule);
+  font-variant-numeric:tabular-nums;
+}
+.plot {
+  width:100%;
+  height:clamp(88px,min(10.8vw,17.4svh),232px);
+  grid-row:2;
+  display:block;
+  overflow:visible;
+}
+.calendar {
+  display:grid;
+  grid-row:1;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  border-bottom:1px solid var(--programs-rule);
+}
+.calendar button {
+  position:relative;
+  cursor:pointer;
+  font:inherit;
+  font-size:clamp(13px,1.03vw,19px);
+  padding:clamp(7px,1.21svh,20px) 0;
+  border:none;
+  color:inherit;
+  line-height:1.38;
+  background:none;
+}
+.calendar time {display:block;color:#ded5d4;}
+.calendar b {font-weight:600;}
+.calendar span {display:block;font-weight:525;}
+.calendar button::after {
+  content:"";position:absolute;inset:auto 0 -1px;height:3px;
+  background:#ffd38a;transform:scaleX(0);
+}
+.calendar button[aria-pressed=true],.calendar button[aria-pressed=true] time {color:#ffda8e;}
+.calendar button[aria-pressed=true]::after {transform:scaleX(1);}
+.calendar button:focus-visible {outline:2px solid #ffd08b;outline-offset:2px;}
+.task {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:1vw;
+  padding-top:clamp(10px,1.95svh,29px);
+  border-top:1px solid var(--programs-rule);
+  align-items:baseline;
+  font-size:clamp(14px,1.1vw,20px);
+  line-height:1.48;
+  min-height:calc(3em + clamp(10px,1.95svh,29px));
+}
+.task time {color:var(--programs-accent);font-weight:600;}
+.block {
+  transform-box:fill-box;transform-origin:100% 50%;
+  transform:scaleX(clamp(0,calc(var(--progress)*2.26 - var(--at)),1));
+  fill:#ffc172;
+}
+.block[data-chosen=true]{fill:#fff1ca;}
+.block:nth-of-type(2){--at:.85;}
+.block:nth-of-type(3){--at:.58;}
+.block:nth-of-type(4){--at:.31;}
+.block:nth-of-type(5){--at:.04;}
+.link {stroke:#fcc886;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:calc(var(--progress) - 1);}
+@media (prefers-reduced-motion:no-preference) {
+  .calendar button::after{transition:transform .4s cubic-bezier(.22,.75,.23,1);}
+  .block{transition:fill .25s;}
+  .cursor{transition:transform .48s cubic-bezier(.22,.78,.24,1);}
+  .task span{animation:read .35s cubic-bezier(.27,.7,.28,1) backwards;}
+  .pulse{opacity:.55;}
+  :global([data-breath]) .pulse{animation:pulse 3.65s ease-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.34}45%{opacity:.98}}
+  @keyframes read{from{opacity:.32;translate:0 5px;}}
+}
+@media (hover:hover) {
+  .calendar button:hover{background:#ffeece10;}
+}
+@media(min-width:761px) and (max-height:710px) {
+  .plot{height:clamp(69px,14svh,93px);}
+  .calendar button{padding-block:5px;}
+  .task{padding-top:9px;line-height:1.4;font-size:14px;}
+}
+@media(max-width:760px) {
+  .plot{height:clamp(92px,26vw,166px);}
+  .calendar button {font-size:clamp(10px,3.27vw,16px);}
+  .task{gap:16px;}
+}

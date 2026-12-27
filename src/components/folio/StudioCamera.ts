@@ -1,3 +1,5 @@
+import {freightMatch} from "./FreightMatch";
+import { pressMatch } from "./PressMatch";
 import { framePlayer } from "./hubFrames";
 import { closingMatch } from "./ClosingMatch";
 import { printMatch } from "./PrintMatch";
@@ -31,14 +33,14 @@ function project(m: Matrix) {
 }
 
 // Register the incoming live page to the four measured inside edges of the
-// final monitor. The room and the page are driven by ONE projective camera.
+// final notebook page. The room and the page are driven by ONE projective camera.
 function monitor(root:HTMLElement,room:HTMLElement,spread:HTMLElement,top:number,w:number,h:number):Move|null {
-  const still = room.querySelector<HTMLElement>('img[src$="stop-4.webp"]');
+  const still = room.querySelector<HTMLElement>('img[src*="stop-4.webp"]');
   if (!still || room.dataset.stop!=="4") return null;
   const box=still.getBoundingClientRect();
   const s=Math.max(box.width/1920,box.height/1080);
   const px=box.x+(box.width-1920*s)/2, py=box.y+(box.height-1080*s)/2;
-  const screen=product([s,0,px,0,s,py,0,0,1],[667.247868,48.319992,587.706299,-6.746842,353.984583,352.578186,.115358572,.05028511,1]);
+  const screen=product([s,0,px,0,s,py,0,0,1],[801.445351,-167.420567,797.599976,1.277907,326.872337,306.299988,-.00072155,-.16862875,1]);
   const undo=inverse(screen);
   const flat=[w,0,0,0,h,top,0,0,1];
   const origin=[1,0,0,0,1,-top,0,0,1], size=[1/w,0,0,0,1/h,0,0,0,1];
@@ -72,7 +74,13 @@ function orbit(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
   const box=src.parentElement!.getBoundingClientRect(), last=dest.getBoundingClientRect();
   if (box.bottom<top || last.top>top+h) return null;
   const width=Math.min(box.width,box.height*1.25), endWidth=Math.min(last.width,last.height*1.25);
-  const startX=box.left+box.width/2,startY=box.top+box.height/2;
+  // Pick up the floating product at its current position, including the
+  // slight lift that might already be in progress when a wheel event arrives.
+  const face=src.getBoundingClientRect(),initial=getComputedStyle(src);
+  const pose=new DOMMatrixReadOnly(initial.transform==="none"?undefined:initial.transform);
+  const startX=face.left+face.width/2,startY=face.top+face.height/2;
+  const startAngle=Math.atan2(pose.b,pose.a)*180/Math.PI+(parseFloat(initial.rotate)||0);
+  const startScale=Math.hypot(pose.a,pose.b);
   const endX=last.left+last.width/2,endY=last.top+last.height/2;
   if (!src.naturalWidth || width<1 || endWidth<1) return null;
   const plate=document.createElement("div");
@@ -80,6 +88,9 @@ function orbit(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
   plate.setAttribute("aria-hidden","true");
   plate.style.background="url("+src.src+") center / contain no-repeat";
   document.body.append(plate);
+  const text=a.querySelector<HTMLElement>('[data-motion-stage="program-intro"] > :first-child');
+  const incoming=b.querySelector<HTMLElement>("[data-copy]");
+  const signature=[text,incoming].map(el=>el?.style.opacity??"");
   const shape=Number(dest.closest("figure")?.dataset.frame)||0;
   const split=1-.42*(shape/75);
   let angle:ReturnType<typeof framePlayer> | undefined;
@@ -101,12 +112,14 @@ function orbit(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
       }
       const arc=Math.sin(Math.PI*t);
       const x=mix(startX,endX,t)-arc*w*.15-width*.5, y=mix(startY,endY,t)-width*.4;
-      const scale=mix(1.08,endWidth/width,t)+.38*arc;
-      plate.style.transform=`translate3d(${x}px,${y}px,0) rotate(${-8*(1-t)}deg) scale(${scale})`;
-      a.style.transform=`translate3d(${-w*.19*t}px,0,0)`;
-      a.style.opacity=String(1-band(t,.08,.53));
-      b.style.transform=pivot(endX,endY-top,`scale(${1.12-.12*t}) translateX(${(1-t)*w*.15}px)`);
-      b.style.opacity=String(band(t,.32,.70));
+      const scale=mix(startScale,endWidth/width,t)+.517*arc;
+      plate.style.transform=`translate3d(${x}px,${y}px,0) rotate(${startAngle*(1-t)}deg) scale(${scale})`;
+      // Lock the optical background. Only the part comes forward. Blending
+      // two moving full-viewport surfaces, the plan and the sliding index
+      // was spending over half the frame budget before decoding the hub.
+      b.style.opacity=String(band(t,.16,.62));
+      if(text)text.style.opacity=String(1-band(t,.037,.243));
+      if(incoming)incoming.style.opacity=String(band(t,.567,.92));
       if(plate.childElementCount>0 && plate.style.background)plate.style.background="";
       const carrying=(plate.childElementCount>0 || t<.8) && t>.001 && t<.999;
       src.style.visibility=dest.style.visibility=carrying?"hidden":"visible";
@@ -115,6 +128,8 @@ function orbit(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
     dispose() {
       angle?.dispose();pieces?.dispose();plate.remove();
       src.style.visibility=dest.style.visibility="";
+      if(text)text.style.opacity=signature[0];
+      if(incoming)incoming.style.opacity=signature[1];
     }
   };
 }
@@ -150,25 +165,55 @@ function carry(a:HTMLElement,b:HTMLElement,top:number,w:number,h:number):Move|nu
     if(!book || !ink || !media)return null;
     const mark=box(ink),frame=box(media);
     if(mark.w<4 || mark.y<0 || mark.y>h)return null;
-    const x=mark.x,y=Math.min(mark.y,frame.y+frame.h*.24);
+    // Register the crop with the lens in the lit tower or the centre pin of
+    // the dial. The film is a centre-cropped 16:9 plate, even in portrait.
+    const dial=!!b.querySelector('[data-reply="15"]');
+    const px=Math.max(frame.w/1920,frame.h/1080);
+    const x=frame.x+((dial ? .663 : .615)-.5)*1920*px;
+    const y=frame.y+((dial ? .493 : .454)-.5)*1080*px;
+    if(x<mark.w/2 || x>w-mark.w/2 || y<0 || y>h)return null;
     const bounds=book.getBoundingClientRect(),height=b.offsetHeight;
     const leave=covers(a,"[data-copy],[data-extras],figcaption");
     const enter=covers(b,identities);
     const {transform,transformOrigin,willChange}=book.style;
-    book.style.transformOrigin=(x-bounds.left)+"px "+(mark.y+top-bounds.top)+"px";
+    const origin=b.style.transformOrigin;
+    // Match the *physical* part of the shot to the printed word first.
+    // The inspection face sits inside a brass rim. The other ending has
+    // a narrow band of red light between the tower's two black caps.
+    const rim=px*413;
+    const corner=2+Math.hypot(Math.max(x,w-x),Math.max(y,height-y));
+    const shade=document.createElement("div");
+    shade.setAttribute("aria-hidden","true");
+    const centre=mark.x+"px "+mark.y+"px";
+    const cast=dial?"#f0dab800 7%,#422a1c63 39%,#0d0e11cd 84%":"#ff5d1c61 0%,#ab350820 18%,#23182394 37%,#080b13fa 77%";
+    shade.style.cssText="position:absolute;pointer-events:none;inset:0;z-index:2;opacity:0;will-change:opacity;background:radial-gradient(ellipse farthest-corner at "+centre+","+cast+")";
+    a.append(shade);
+    b.style.transformOrigin=x+"px "+y+"px";
+    book.style.transformOrigin=(mark.x-bounds.left)+"px "+(mark.y+top-bounds.top)+"px";
     book.style.willChange="transform";
     return {draw(t){
-      const k=band(t,0,.79),across=1-band(t,.016,.79),down=1-band(t,.105,.94);
-      const half=mark.w*.51,line=mark.h*.31;
-      // Grow first along the printed line, then above and below its baseline.
-      const mask=[(y-line)*down,(w-x-half)*across,(height-y-line)*down,(x-half)*across];
-      b.style.clipPath="inset("+mask.join("px ")+"px round "+(3*across)+"px)";
-      b.style.opacity=String(band(t,.008,.11));
-      if(mark.y!==y)b.style.transform="translate3d(0,"+((mark.y-y)*(1-k))+"px,0)";
-      book.style.transform="rotate("+(k*3.45)+"deg) scale("+(1+.13*k)+")";
+      const k=band(t,.03,.77),straight=band(t,.035,.405);
+      const dx=x-mark.x,dy=y-mark.y;
+      const touch=band(t,0,.356);
+      shade.style.opacity=String(band(t,.054,.58));
+      if(dial){
+        const radius=mix(mark.h*.36,rim,touch)+(corner-rim)*band(t,.405,.956);
+        b.style.clipPath="circle("+radius+"px at "+x+"px "+y+"px)";
+      }else{
+        const across=1-band(t,.27,.736),down=1-band(t,.42,.931);
+        const half=mix(mark.w*.51,px*87,touch),line=mix(mark.h*.31,px*63,touch);
+        const mask=[(y-line)*down,(w-x-half)*across,(height-y-line)*down,(x-half)*across];
+        b.style.clipPath="inset("+mask.join("px ")+"px)";
+      }
+      b.style.opacity=String(band(t,.013,.13));
+      b.style.transform="translate3d("+(dx*(k-1))+"px,"+(dy*(k-1))+"px,0) rotate("+(-4.2*(1-straight))+"deg)";
+      const drift=k/(1+1.78*k);
+      book.style.transform="translate3d("+(dx*drift)+"px,"+(dy*drift)+"px,0) rotate("+(straight*4.2)+"deg) scale("+(1+.19*k)+")";
       leave.fade(band(t,0,.37),-32);
       enter.fade(1-band(t,.55,.97),24);
     },dispose(){
+      shade.remove();
+      b.style.transformOrigin=origin;
       Object.assign(book.style,{transform,transformOrigin,willChange});
       leave.restore();enter.restore();
     }};
@@ -316,6 +361,7 @@ export function studioCamera(root:HTMLElement,from:HTMLElement,to:HTMLElement,to
   const light=root.hasAttribute("data-light-camera");
   const cut=(from.id==="factory" && monitor(root,from,to,top,w,h)) ||
     (to.dataset.plane==="hub-specimen" && orbit(from,to,top,w,h)) ||
+    freightMatch(from,to,top,w,h) || pressMatch(from,to,w,h,light) ||
     planningMatch(from,to,top,w,h) ||
     (from.id==="erp" && to.id==="stocktake" && swapDockets(from,to,w>=950&&!offsetA&&!offsetB)) ||
     (from.id==="stocktake" && to.id==="shipping" && !offsetA && !offsetB && portMatch(from,to,top,h,light)) ||

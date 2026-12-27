@@ -4,6 +4,9 @@
 .media img,.media video { object-fit:cover; }
 .media video { position:absolute; inset:0; opacity:0; transition:opacity .15s linear; pointer-events:none; }
 .media video[data-visible="true"] { opacity:1; }
+/* A transparent, pre-buffered decoder need not be part of the moving
+   mask. Keep the paused picture when travelling in the other direction. */
+:global([data-camera-plane]) .media video:not([data-visible="true"]) { display:none; }
 .legend { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; color:var(--folio-muted); font-size:12px; line-height:1.35; }
 .legend button { display:inline-flex; align-items:center; justify-content:center; gap:5px; margin-left:auto; min-height:32px; padding:0 3px; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
 .legend button:hover { color:var(--folio-accent); text-decoration:underline; text-underline-offset:3px; }

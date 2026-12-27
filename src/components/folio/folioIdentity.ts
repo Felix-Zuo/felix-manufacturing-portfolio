@@ -3,12 +3,12 @@ export const workStatus = { en: "Open to work", zh: "正在寻找新机会" } as
 export const folioPages = {
   home: {
     en: {
-      title: folioName.en + " — Manufacturing Operations & Independent Work",
-      description: "Customer bearing programs, factory operations and independent software by Felix Z. Open to manufacturing operations and plant-side project management roles.",
+      title: folioName.en + " — Manufacturing Operations & Software",
+      description: "I run projects at a bearing plant in the Philippines and write the software I wish I’d had on my first shift. Explore my work in production planning, trials and delivery.",
     },
     zh: {
-      title: folioName.zh + " · 制造营运与独立作品",
-      description: "左雅轩的轴承客户项目、工厂营运经历与独立软件作品。希望继续从事制造营运和工厂端项目管理。",
+      title: folioName.zh + " · 工厂营运与独立开发",
+      description: "我是左雅轩，在菲律宾的轴承厂跟项目，也给车间写软件。从一笔周五要发的订单，看看我怎样做试产、排计划、跟交付。",
     },
   },
   notice: {

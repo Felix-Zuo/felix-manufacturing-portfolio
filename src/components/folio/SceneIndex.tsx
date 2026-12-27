@@ -10,28 +10,32 @@ import styles from "./SceneIndex.module.css";
 
 const scene=(id:string,en:string,zh:string,image:string)=>({id,en,zh,
   image:image.startsWith("/")?image:"/portfolio/folio/"+image});
-const still=(n:number)=>"factory-film-75/stop-"+n+".webp";
-const closeup=(file:string)=>"chapters-75/mobile/"+file+"-end.webp";
+const still=(n:number)=>"factory-film-75/stop-"+n+".webp?v=17";
+const closeup=(file:string)=>"chapters-75/mobile/"+file+"-end.webp?v=17";
 const chapters=[
   scene("factory","Factory tour","走进工厂",still(0)),
-  scene("programs","Customer programs","客户项目","hub-orbit/hub-016.webp"),
-  scene("hub","Wheel hub unit","轮毂轴承单元","hub-motion/hub-067.webp"),
-  scene("markets","Global projects","海外项目","cedar-terminal.webp"),
+  scene("programs","Customer programs","客户项目","hub-orbit/hub-016.webp?v=17"),
+  scene("hub","Wheel hub unit","轮毂轴承单元","hub-motion/hub-067.webp?v=17"),
+  scene("revision","Engineering change","工程变更","press/assembly.webp"),
+  scene("markets","Global projects","海外项目","press/dial.webp"),
   scene("methods","Project management","项目管理",still(1)),
-  scene("erp","ERP · Material planning","工厂 ERP · 物料计划","materials-desk.webp"),
-  scene("stocktake","ERP · Stocktake","工厂 ERP · 现场盘点",still(3)),
-  scene("shipping","Shipping Control Tower","海运在途监控",closeup("shipping-1")),
-  scene("simulation","Takt Simulator","产线节拍仿真","/evidence/takt-cinematic.png"),
-  scene("notice-desk","Production notices","生产通知单","/evidence/notice-output.png"),
+  scene("erp","ERP · Material planning","工厂 ERP · 物料计划",still(3)),
+  scene("receipt","Order quantity","采购数量","press/trays.webp"),
+  scene("stocktake","ERP · Stocktake","工厂 ERP · 现场盘点","press/stores.webp"),
+  scene("shipping","Shipping Control Tower","海运在途监控","press/passage.webp"),
+  scene("landfall","Waiting for a berth","到港待泊","press/adrift.webp"),
+  scene("simulation","Takt Simulator","产线节拍仿真","press/balance.webp"),
+  scene("trials","Trial production","试产调试","press/indicator.webp"),
+  scene("notice-desk","Production notices","生产通知单",still(2)),
   scene("reports","Operations workbench","营运数据工作台","evidence/operations-sample.webp"),
-  scene("release","Order release","订单放行","/evidence/ops-platform-overview.png"),
-  scene("assembly","Pocket Lab","工厂数据口袋手册",closeup("practice-3")),
+  scene("release","Order release","订单放行","press/hold.webp"),
+  scene("assembly","Pocket Lab","工厂数据口袋手册","press/p100-pcb.webp"),
   scene("verification","HulunGuard","HulunGuard · 测试核对",closeup("practice-2")),
-  scene("reader","Fly View","飞阅 Fly View",closeup("practice-1")),
-  scene("profile","About me","关于我",closeup("intro-0")),
-  scene("experience","Experience","工作经历",still(4)),
-  scene("study","Building the opening shot","开场的车间","factory-film/structure-0.webp"),
-  scene("contact","Contact","联系",closeup("offhours-1")),
+  scene("reader","Fly View","飞阅 Fly View","press/bound.webp"),
+  scene("profile","About me","关于我",closeup("late")),
+  scene("experience","Experience","工作经历","press/swatches.webp"),
+  scene("study","Building the opening shot","开场的车间","factory-film/structure-0.webp?v=17"),
+  scene("contact","Contact","联系","press/turntable.webp"),
 ];
 const number=(i:number)=>String(i+1).padStart(2,"0");
 

@@ -2,20 +2,21 @@
 .dialog{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;background:#f5f1e9;color:#26201d;overflow:hidden;overscroll-behavior:contain}
 .dialog::backdrop{background:#161312cf}
 .room{
-  --paper:#f6f2ea;--ink:#231e1b;--line:#cec5b7;--muted:#695f55;--rust:#a23816;
+  --paper:#f5f4ef;--ink:#231e1b;--line:#cec5b7;--muted:#695f55;--rust:#a23816;
   --field:#272522;--chalk:#f8f3df;--accent:#ff8754;
   --edge:clamp(24px,4.3vw,104px);--rail:clamp(163px,14.7vw,261px);
   color-scheme:light;background:var(--paper);color:var(--ink);
   height:100dvh;min-height:270px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;
-  font:400 16px/1.5 var(--font-geist-sans),Arial,"Microsoft YaHei",sans-serif;
+  --display:"Archivo","NotoSC","PingFang SC","Microsoft YaHei",sans-serif;
+  font:435 16px/1.5 var(--display);
 }
-.room[data-project="shipping"]{--field:#24232e;--accent:#ff995c;--chalk:#ffedd7}
-.room[data-project="notice-workbench"]{--field:#672c1d;--accent:#ffa26b}
-.room[data-project="excel-dashboard"]{--field:#392a2d;--accent:#ffb46a}
+.room[data-project="shipping"]{--field:#25262b;--accent:#ff995c;--chalk:#ffedd7}
+.room[data-project="notice-workbench"]{--field:#762e21;--accent:#ffb088}
+.room[data-project="excel-dashboard"]{--field:#262927;--accent:#f7cc79}
 .room[data-project="ops-platform"]{--field:#4c2720;--accent:#ffab68}
-.room[data-project="six-sigma-study"]{--field:#4b304c;--accent:#fc986d}
+.room[data-project="six-sigma-study"]{--field:#59392c;--accent:#f2bc7a}
 .room[data-project="hulunguard"]{--field:#1f1d20;--chalk:#ffb6ba;--accent:#fff5df}
-.room[data-project="data-pocket-lab"]{--field:#542820;--accent:#ff9157}
+.room[data-project="data-pocket-lab"]{--field:#282728;--accent:#ff9157}
 .room :is(h1,p){margin:0}
 .room a,.room button{color:inherit;font:inherit;cursor:pointer;text-decoration:none}
 .room button{border:0;background:none;padding:0}
@@ -24,7 +25,7 @@
 .head{padding-block:clamp(14px,2.7svh,36px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:3}
 .head .wordmark,.head .controls{display:flex;align-items:center;gap:13px}
 .head .wordmark{font-size:21px;font-weight:650;letter-spacing:-.05em}
-.wordmark>i{display:block;width:31px;height:26px;background:#e85d29;transform:skewX(-21deg);clip-path:polygon(0 0,100% 0,100% 22%,0 22%,0 38%,75% 38%,75% 60%,0 60%,0 77%,46% 77%,46% 100%,0 100%)}
+.wordmark>svg{width:46px;height:auto;color:var(--ink);}
 .controls :is(a,button){display:grid;place-items:center;font-size:14px;min-width:40px;height:40px}
 .controls>:last-child{border-radius:50%;border:1px solid #817569;transition:transform .28s,background-color .28s,color .28s}
 .controls>:last-child:hover{color:var(--paper);background:var(--ink);transform:rotate(-8deg)}
@@ -44,8 +45,8 @@
 .serial{display:flex;align-items:center;gap:12px;color:var(--rust);font-size:clamp(14px,1.12vw,19px);font-weight:550;line-height:1.24}
 .serial span{font-variant-numeric:tabular-nums}
 .serial i{width:30px;background:currentColor;height:1px}
-.text h1{margin:clamp(20px,3.8svh,64px) 0 clamp(18px,3svh,48px);font:400 clamp(40px,4.6vw,114px)/.97 "Factory Instrument",Georgia,serif;letter-spacing:-.046em;text-wrap:balance;overflow-wrap:break-word}
-.text h1:lang(zh-CN){text-wrap:balance;line-break:strict;font-size:clamp(35px,3.46vw,80px);font-family:"Songti SC",SimSun,serif;line-height:1.27;letter-spacing:-.046em}
+.text h1{margin:clamp(20px,3.8svh,64px) 0 clamp(18px,3svh,48px);font:600 clamp(37px,3.93vw,104px)/1.01 var(--display);letter-spacing:-.045em;font-variation-settings:"wdth" 87;text-wrap:balance;overflow-wrap:break-word}
+.text h1:lang(zh-CN){text-wrap:balance;line-break:strict;font-size:clamp(35px,3.46vw,80px);font-weight:610;line-height:1.19;letter-spacing:-.047em}
 .text>p{max-width:40ch;color:#5b5046;font-size:clamp(15px,1.1vw,21px);line-height:1.65;text-wrap:pretty}
 .text>p:lang(zh-CN){line-height:1.85}
 .links{display:flex;align-items:center;flex-wrap:wrap;column-gap:18px;row-gap:8px;margin-top:clamp(22px,4svh,64px)}
@@ -55,7 +56,7 @@
 .links svg,.foot svg{transition:transform .36s cubic-bezier(.19,.75,.22,1)}
 .links a:hover svg{transform:translate(2px,-2px)}
 .exhibit{min-width:0;color:var(--chalk);background:var(--field);isolation:isolate;position:relative;overflow:hidden}
-.visual{height:clamp(290px,min(46svh,30vw),690px);position:relative;overflow:hidden;padding:clamp(30px,3vw,60px) 3.5% 1%;
+.visual{height:clamp(268px,min(43.7svh,30vw),690px);position:relative;overflow:hidden;padding:clamp(30px,3vw,60px) 3.5% 1%;
   background:radial-gradient(ellipse at 54% 46%,rgba(255,215,174,.095),transparent 75%)}
 .plate{height:100%;width:100%}
 .sheetMark{display:flex;gap:9px;align-items:center;position:absolute;left:5%;top:17px;font-size:12px;color:var(--chalk);z-index:1}
@@ -71,7 +72,7 @@
 .options button:focus-visible{outline-color:var(--chalk)}
 .result{display:flex;gap:clamp(14px,2vw,50px);align-items:center;justify-content:space-between;min-height:5em;padding-top:17px}
 .result>div{display:flex;align-items:baseline;flex-wrap:wrap;line-height:1.05;gap:6px 10px}
-.result strong{font:400 clamp(43px,4.1vw,95px)/.94 "Factory Instrument",Georgia,serif;letter-spacing:-.046em;color:var(--accent);white-space:nowrap}
+.result strong{font:555 clamp(40px,3.7vw,95px)/.94 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.046em;color:var(--accent);white-space:nowrap}
 .result span{font-size:clamp(12px,.98vw,17px)}
 .result>p{flex:0 0 57%;text-wrap:pretty;font-size:clamp(13px,1.01vw,18px);line-height:1.58;color:var(--chalk)}
 .foot{padding-block:clamp(16px,3svh,42px);border-top:1px solid var(--line)}
@@ -89,7 +90,14 @@
 .indexOpen svg{transition:transform .67s cubic-bezier(.19,.79,.26,1)}
 .indexOpen:hover svg{transform:rotate(140deg)}
 @media(min-width:1021px) and (max-width:1240px){
- .room{--edge:3vw;--rail:155px}.body,.spread{gap:2.3vw}.text h1{font-size:4.25vw}.result{gap:12px}.options button{padding:6px 9px}
+ .room{--edge:3vw;--rail:155px}.body,.spread{gap:2.3vw}.text h1{font-size:3.85vw}.result{gap:12px}.options button{padding:6px 9px}
+}
+@media(min-width:1021px) and (max-height:800px){
+ .body {padding-block:clamp(17px,3.35svh,28px)}
+ .head,.foot {padding-block:1.9svh}
+ .rail a {padding-block:1.64svh}
+ .console {padding-block:1.7svh 2.55svh}
+ .text h1 {margin-block:2.94svh 2.41svh}
 }
 @media(max-width:1020px){
  .room{--edge:4vw}
@@ -105,7 +113,7 @@
 }
 @media(max-width:760px){
  .room{--edge:5vw}
- .head{padding-block:10px;gap:8px;min-height:62px}.head .wordmark{font-size:17px;gap:7px}.wordmark>i{width:21px;height:18px}
+ .head{padding-block:10px;gap:8px;min-height:62px}.head .wordmark{font-size:17px;gap:7px}.wordmark>svg{width:34px}
  .head .controls{gap:3px}.controls :is(a,button){min-width:34px;height:34px}
  .body{padding-block:6px 22px}.spread{display:flex;flex-direction:column;gap:20px;align-items:stretch}
  .text{display:contents}.text h1{margin:0;font-size:clamp(40px,8.8vw,68px);line-height:1.02;order:1}
@@ -140,7 +148,7 @@
 .counter{position:absolute;right:5%;top:16px;display:flex;align-items:center;gap:12px;font:500 12px/1.4 var(--font-geist-mono),monospace;color:var(--chalk);z-index:1}
 .readout{display:inline-flex;align-items:baseline}
 .readout i{font:inherit;line-height:1;display:block}
-.readout [data-digit]{position:relative;display:block;overflow:hidden;width:.51em;height:1em;text-align:center}
+.readout [data-digit]{position:relative;display:block;overflow:hidden;width:.584em;height:1em;text-align:center}
 .readout [data-digit]::before{
  content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";display:block;white-space:pre;
  letter-spacing:0;transform:translate3d(0,var(--turn),0);line-height:1;

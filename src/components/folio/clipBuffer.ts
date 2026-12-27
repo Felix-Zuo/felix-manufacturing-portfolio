@@ -90,6 +90,24 @@ export function checkDecoder() {
     video:{contentType:'video/mp4; codecs="avc1.640033"',width:1920,height:1080,framerate:75,bitrate:16000000},
   }).then(result => {if (!result.smooth || !result.supported) preferSmall=true;}).catch(()=>{});
 }
+// Chromium's downlink estimate can remain at 1–2 Mbps even on a fast
+// desktop connection. Prefer transfers the visitor has actually made to
+// this origin. Avoid speed tests, cached files and MP4 ranges held open
+// while somebody is reading. Choose once per reel, never during playback.
+export function limitedDelivery() {
+  const net=(navigator as Navigator & {connection?:{effectiveType?:string;downlink?:number;rtt?:number}}).connection;
+  if(conserveData() || /(^|-)2g|3g/.test(net?.effectiveType??""))return true;
+  const samples=(performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+    .filter(r=>r.name.startsWith(location.origin+"/") && r.transferSize>=65000 &&
+        r.responseEnd>r.responseStart && !r.name.includes(".mp4"))
+    .slice(-8).map(r=>r.transferSize*.008/Math.max(1,r.responseEnd-r.responseStart)).sort((a,b)=>a-b);
+  if(samples.length>=2) {
+    const typical=samples[Math.floor((samples.length-1)/2)];
+    if(typical>=34)return false;
+    if(typical<25)return true;
+  }
+  return (net?.downlink??100)<7 || (net?.rtt??0)>460;
+}
 export async function playbackSource(src:string) {
   if (src.includes("/mobile/")) return src;
   checkDecoder();
@@ -98,7 +116,7 @@ export async function playbackSource(src:string) {
     await Promise.race([probe,new Promise<void>(done=>{timer=setTimeout(done,200);})]);
     clearTimeout(timer);
   }
-  if (!preferSmall && !conserveData()) return src;
+  if (!preferSmall && !limitedDelivery()) return src;
   return src.replace(/\/(entry-75|chapters-75|factory-film-75|opening-en-75|at-rest-75)\//,"/$1/mobile/");
 }
 export function conserveData() {

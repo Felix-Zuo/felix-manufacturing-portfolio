@@ -121,11 +121,11 @@ export function HubSpecimen({lang}:{lang:Locale}) {
   },[]);
 
   return <figure ref={root} className={styles.figure} data-reading-static="">
-    <figcaption>{english ? "Gen 3 wheel hub unit" : "第三代轮毂轴承单元"}</figcaption>
+    <figcaption data-vanish="">{english ? "Gen 3 wheel hub unit" : "第三代轮毂轴承单元"}</figcaption>
     <div className={styles.view}>
       <div data-hub-plate="" data-scrub-axis="" aria-hidden="true" />
     </div>
-    <div className={styles.dial}>
+    <div className={styles.dial} data-vanish="">
       <button type="button" value="0">{english ? "Assemble" : "合拢"}</button>
       <span className={styles.track} data-scrub-axis="" {...scrubTouch}>
         <input ref={slider} type="range" min="0" max={last} defaultValue="0" aria-label={english ? "Separate the hub components" : "拖动查看轮毂分解过程"}/>

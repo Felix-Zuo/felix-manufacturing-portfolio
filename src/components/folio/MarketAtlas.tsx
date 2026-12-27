@@ -1,233 +1,139 @@
 "use client";
 
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import type { Locale } from "./guidedShots";
 import styles from "./MarketAtlas.module.css";
 
 // Capital markers are reference points for local time, not customer locations.
 const markets = [
   { code: "US", en: "United States", zh: "美国", city: { en: "Washington, D.C.", zh: "华盛顿" },
-    zone: "America/New_York", x: 332, y: 127, dx: -61, dy: 58 },
+    zone: "America/New_York", x: 332, y: 127 },
   { code: "BR", en: "Brazil", zh: "巴西", city: { en: "Brasília", zh: "巴西利亚" },
-    zone: "America/Sao_Paulo", x: 391, y: 322, dx: -68, dy: 46 },
+    zone: "America/Sao_Paulo", x: 391, y: 322 },
   { code: "DE", en: "Germany", zh: "德国", city: { en: "Berlin", zh: "柏林" },
-    zone: "Europe/Berlin", x: 550, y: 86, dx: 59, dy: -37 },
+    zone: "Europe/Berlin", x: 550, y: 86 },
   { code: "IT", en: "Italy", zh: "意大利", city: { en: "Rome", zh: "罗马" },
-    zone: "Europe/Rome", x: 550, y: 117, dx: -64, dy: 41 },
+    zone: "Europe/Rome", x: 550, y: 117 },
   { code: "IN", en: "India", zh: "印度", city: { en: "New Delhi", zh: "新德里" },
-    zone: "Asia/Kolkata", x: 719, y: 161, dx: 62, dy: 61 },
+    zone: "Asia/Kolkata", x: 719, y: 161 },
 ] as const;
 
+type Reading={hh:number;mm:number;time:string;day:string};
 function useCapitalTimes() {
-  const [times, setTimes] = useState<string[]>([]);
-  useEffect(() => {
-    const clocks = markets.map(({zone}) => new Intl.DateTimeFormat("en-GB", {
-      timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  const [times,setTimes] = useState<Reading[]>([]);
+  useEffect(()=>{
+    const clocks=[...markets.map(m=>m.zone),"Asia/Manila"].map(timeZone=>new Intl.DateTimeFormat("en-GB",{
+      timeZone,day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
     }));
-    let timer: number;
-    function tick() {
+    let timer:number;
+    function tick(){
       window.clearTimeout(timer);
-      if (document.hidden) return;
-      const now = new Date();
-      setTimes(clocks.map(clock => clock.format(now)));
-      timer = window.setTimeout(tick, 60020 - now.valueOf() % 60000);
+      if(document.hidden)return;
+      const now=new Date();
+      setTimes(clocks.map(clock=>{
+        const parts=Object.fromEntries(clock.formatToParts(now).map(p=>[p.type,p.value]));
+        return {hh:+parts.hour,mm:+parts.minute,time:parts.hour+":"+parts.minute,day:parts.day};
+      }));
+      timer=window.setTimeout(tick,60012-now.valueOf()%60000);
     }
     tick();
-    document.addEventListener("visibilitychange", tick);
-    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", tick); };
-  }, []);
+    document.addEventListener("visibilitychange",tick);
+    return ()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",tick);};
+  },[]);
   return times;
 }
 
-export function MarketAtlas({lang}: {lang: Locale}) {
-  const id = useId();
-  const [selected, setSelected] = useState(0);
-  const times = useCapitalTimes();
-  const active = markets[selected];
-  const en = lang === "en";
-  return (
-    <section className={styles.atlas} aria-labelledby={id} data-motion-stage="market-atlas"
-      data-chapter-stop="" data-chapter-duration="1830" data-reading-static="">
-      <div className={styles.register}>
-        <h3 id={id}>{en ? "Customer markets" : "客户市场"}</h3>
-        <div className={styles.legend}>
-          <span>{en ? "Selected markets" : "部分市场"}</span>
-          <span>{en ? "Capital time" : "首都当地时间"}</span>
-        </div>
-        {markets.map((m, i) => <button type="button" key={m.code} aria-pressed={selected === i}
-          onClick={() => setSelected(i)} onPointerEnter={e => { if (e.pointerType === "mouse") setSelected(i); }}
-          onFocus={() => setSelected(i)} className={styles.row} style={{"--order":i} as CSSProperties}>
-          <span className={styles.code} aria-hidden="true">{m.code}</span>
-          <span>{m[lang]}</span>
-          <time aria-label={m.city[lang] + " " + (times[i] ?? "")}>{times[i] ?? "––:––"}</time>
-        </button>)}
-      </div>
-      <div className={styles.plot} aria-hidden="true">
-        <svg viewBox="0 0 1040 490" className={styles.map}>
-          <defs>
-            <pattern id={id+"screen"} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
-              <path d="M0 2.5h5" stroke="#60584f" strokeWidth="2.8"/>
-            </pattern>
-            <path id={id+"coast"} d={land} fillRule="evenodd"/>
-          </defs>
-          <path d={grid} fill="none" stroke="#baad99" strokeWidth=".8" opacity=".67"/>
-          <path d="M27 264h986" fill="none" stroke="#857766" strokeDasharray="6 6"/>
-          <use href={"#"+id+"coast"} fill="#968e80" opacity=".22"/>
-          <g className={styles.print}>
-            <use href={"#"+id+"coast"} fill="#968e80"/>
-            <use href={"#"+id+"coast"} fill={"url(#"+id+"screen)"} stroke="#72695c" strokeWidth=".72"/>
-          </g>
-          <g className={styles.focus} style={{transform:"translate("+active.x+"px,"+active.y+"px)"}}>
-            <circle r="40" strokeOpacity=".54" fillOpacity=".14"/>
-            <circle r="31" strokeWidth="1.4" fill="none"/>
-            <path d="M0-47v24M0 23v24M-47 0h24M23 0h24" strokeWidth="1.6"/>
-          </g>
-          {markets.map((m, i) => <g key={m.code} transform={"translate("+m.x+" "+m.y+")"}
-            className={styles.pin} data-active={selected===i} style={{"--order":i} as CSSProperties}
-            onClick={() => setSelected(i)} onPointerEnter={e => { if(e.pointerType === "mouse") setSelected(i); }}>
-            <path d={"M0 0L"+m.dx*.63+" "+m.dy+"H"+m.dx} fill="none" stroke="currentColor" strokeWidth="2"/>
-            <circle r="15" fill="transparent"/>
-            <circle r="7.6" fill="currentColor" stroke="#fffbf1" strokeWidth="3"/>
-            <text x={m.dx + Math.sign(m.dx)*8} y={m.dy+7} textAnchor={m.dx>0 ? "start" : "end"}>{m.city[lang]}</text>
-          </g>)}
-        </svg>
-        <span className={styles.city} key={active.code}>{active.city[lang]} <time>{times[selected] ?? "––:––"}</time></span>
-      </div>
-      <div className={styles.products}>
-        <h4>{en ? "Products I’ve worked with" : "经手的产品"}</h4>
-        <p>{en
-          ? "Deep groove ball bearings, rollers, needle roller bearings with a spherical outer surface, angular contact and double-row angular contact bearings, and first- and third-generation hub assemblies."
-          : "深沟球轴承、滚轮、外圈带球面的滚针轴承、角接触轴承、双列角接触轴承，以及第一代和第三代轮毂总成。"}</p>
-      </div>
-    </section>
-  );
+const artwork="/portfolio/folio/press/";
+function Dial({index,reading}:{index:number;reading?:Reading}){
+  const dial=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const sec=dial.current!.querySelector<HTMLElement>("[data-hand=second]")!;
+    const pref=matchMedia("(prefers-reduced-motion: reduce)");
+    let spin:Animation|undefined,visible=false;
+    function sync(){
+      spin?.cancel();
+      if(!visible||document.hidden||pref.matches)return;
+      spin=sec.animate([{rotate:"0deg"},{rotate:"360deg"}],{iterations:Infinity,duration:60000});
+      spin.currentTime=Date.now()%60000;
+    }
+    const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync();},{threshold:0});
+    io.observe(sec);
+    document.addEventListener("visibilitychange",sync);
+    pref.addEventListener("change",sync);
+    return ()=>{
+      spin?.cancel();io.disconnect();
+      pref.removeEventListener("change",sync);
+      document.removeEventListener("visibilitychange",sync);
+    };
+  },[]);
+  useEffect(()=>{
+    if(!reading)return;
+    const {hh,mm}=reading;
+    const hands=dial.current!.querySelectorAll<HTMLElement>("[data-hand]");
+    // Approach a time zone via the shorter arc, including at midnight.
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    [30*(hh%12)+mm/2,6*mm].forEach((end,i)=>{
+      const el=hands[i];
+      const from=parseFloat(el.style.rotate);
+      const angle=Number.isFinite(from)?end+360*Math.round((from-end)/360):end;
+      el.style.transition=Number.isFinite(from)&&!reduce?"rotate .72s cubic-bezier(.19,.77,.19,1)":"none";
+      el.style.rotate=angle+"deg";
+    });
+  },[reading]);
+
+  return <div className={styles.clock} ref={dial} aria-hidden="true">
+    <Image unoptimized src={artwork+"dial.webp"} alt="" width={1740} height={1740} draggable={false}/>
+    <svg viewBox="0 0 416 416" className={styles.points} fill="none">
+      {markets.map((m,i)=><g key={m.code} data-active={i===index}
+        transform={"translate("+(208+(m.x-520)*.262)+" "+(208+(m.y-245)*.262)+")"}>
+        <circle r="7.3" strokeWidth="1.35"/>
+        <circle r="2.69" strokeWidth=".84"/>
+      </g>)}
+    </svg>
+    {["hour","minute","second"].map(name=>
+      <span key={name} className={styles.hand} data-hand={name}>
+        <Image unoptimized src={artwork+"hand-"+name+".webp"} alt="" width={108} height={1740} draggable={false}/>
+      </span>
+    )}
+    <i/>
+  </div>;
 }
 
-// Natural Earth 1:110m land, public domain. Equal Earth projection, simplified to
-// the plate scale, clipped south of 60°S. Source: naturalearthdata.com
-
-const land = [
-  "M372 446l7 2 0 2-4-1-4 2-16-8 10 4 2-5Z",
-  "M389 438l2 3-7 0 2-2 2 1Z",
-  "M679 435l-4 0 2-4 3 2Z",
-  "M871 407l1 2 6-1-7 7-5 1 2-7Z",
-  "M937 408l2 0-1 3-20 12-6 3-5-2 31-17Z",
-  "M955 390l-3 6 2-2 0 4 5 0-19 12 4-4-1-3 4-2 5-7 0-7Z",
-  "M961 345l-4-2-1-6 3 3Z",
-  "M998 327l-1 3-2 1-1-2Z",
-  "M1003 325l-4 1 4-3Z",
-  "M969 318l1 4-2-1Z",
-  "M653 308l3 12-1 3-1-3-9 30-2 4-5 3-3-2-1-11 4-7 1-14 5-1 5-4 0-4 1 1Z",
-  "M907 314l4 5-1 14 5 5 0 7 3 0-1 4 2 9-4 10-9 13-8 5-8 11-9 2-4 3-2-2 1-2-5 3-6-2 1-8-2 0 2-4-5 3 7-8-8 6-1-7-5-4-12 3-2-1-9 6-10 0-6 4-4 0-3-3 4-3 2-6 1-18 1 1 0-3 1 2 1-2-1-5 5-9-1 3 9-7 11-3 6-5 3-7 1 3 1-1 0-3 1 1 6-8 4-1 6 4 4-9 6-2-2-3 9 4 4-1 1 1-4 4-2 6 10 10 5-7 3-12 4-7Z",
-  "M846 298l1 4-4-3Z",
-  "M957 299l-3 1 0-2Z",
-  "M867 295l-12 7 5-6Z",
-  "M841 294l3 0 0 2-6 1Z",
-  "M855 294l-5 3-4-1 3-2Z",
-  "M955 295l-2-1-2-3 1 0Z",
-  "M816 289l6-1 13 7-11 0-17-6 2-3 4 0Z",
-  "M888 285l-2 4 1-5Z",
-  "M946 288l-3 0-1-5Z",
-  "M935 284l-5 3-5-2 3 0 2-3 0 2 2 0 2-5 2 0Z",
-  "M877 275l1 3-5-2-3 1 0-3Z",
-  "M938 281l-6-7 1-1 4 4Z",
-  "M887 268l3 8 8-6 17 8 4 6 4 2-2 5 9 11-3 1-5-2-4-7-4-2-4 2 0 3-2 1-4 0-5-4-4 1 3-4-1-7-12-7 0 2-2 0-2-5 5-2-4 0-5-5 4 0 1-2Z",
-  "M863 259l-5 4-9 0 2 6 7-3-6 5 5 10-2 4 0-5-2 2-1-1-1-7-2 1 0 9-2 1 0-8-2-3 3-12 3-3 5 2Z",
-  "M872 260l-2 5 1 2-2-2 1-9Z",
-  "M809 286l-3 0-6-6-10-23-10-13 6 1 18 19-1 3 3 1 1 5 3 2Z",
-  "M841 252l5 9-4 0 0 6-3 2-2 10 0-2-3 2-4-4-4 2-1-2-4 0-3-16 2-2 4 0 2-4 3 0 10-15 2 4 4 2Z",
-  "M861 228l4 10-1 3-1-4-1 6-3-2 0-4-2-2-4 4-1-1 1-4 3-2 1 2 4-3Z",
-  "M742 241l-3 1-1-3 0-11 5 8Z",
-  "M354 227l-2 0 1-3 2 0Z",
-  "M856 223l0 4-1 4-2-3 1-4 1 2Z",
-  "M845 225l-6 8 5-11Z",
-  "M850 220l4 1-3 5 0-4Z",
-  "M860 219l1 4-2-1 1 4-1 1-2-5 2 0-3-4Z",
-  "M847 215l1 4-3-4Z",
-  "M842 196l5 1 1 14 7 2 1 5-4-4-1 2-2-3-2 1-4-5Z",
-  "M345 197l-1 1-4 0 1-2Z",
-  "M316 198l-4 1-1-2 2-1Z",
-  "M325 191l7 0 6 5-8 1-1 3-2-3-5 1 0-2 5 0Z",
-  "M814 196l-4 0-1-3 5-2Z",
-  "M108 192l-4 2 2-4Z",
-  "M310 181l7 6 3 0-1 1 4 3-10 1 2-2-3-5-2 1-7-3 1-1-8 2 5-4Z",
-  "M316 178l-1-3 2-2 0 3Z",
-  "M839 173l0 11-3-6 1-6Z",
-  "M320 168l-1 2-1-4Z",
-  "M858 142l0 3-1-1-1 3-2-1 0-4Z",
-  "M606 137l-3 4-2-1 1-2Z",
-  "M579 137l5 2 2-1-1 1-3 1Z",
-  "M558 129l-1 5-6-3 0-2Z",
-  "M542 119l2 2 0 5-2-1 0 2-2-5Z",
-  "M864 123l6 16-7 2-1 3-4-3-9 2 4 2 0 8-7-8 4-7 8 0-1-6 3 1 2-4-4-10Z",
-  "M542 114l0 5-2-3Z",
-  "M852 106l10 5 0-2 4 4-3 1 0 3-5-2 1 3-3 0-3-5 2-1Z",
-  "M372 103l2 0 2 0-2 2-3-2 1-2Z",
-  "M378 93l0 2-4-2Z",
-  "M238 97l-4-1-3-5 6 1Z",
-  "M397 88l-5 5 7 2-2 2 2-1 0 4-3 3-1-4-3 3 1-2-9 0 9-11Z",
-  "M228 83l5-2-5 5Z",
-  "M830 80l19 16-4-1 2 4 7 5-3-2 0 3Z",
-  "M505 86l-4 2-3-1 2-2-1-3 5-4 4 2Z",
-  "M546 76l0 3-3-2Z",
-  "M199 71l-7 3 1-2Z",
-  "M514 69l-3 3 5 0-3 4 3 0 4 7 4 2-1 4-15 4-1-1 5-3-4-2 3-1-2-1 1-2 3 0 1-2-5-2 1-2-2 1-1-4 3-5Z",
-  "M179 65l-2 2-2-2Z",
-  "M356 59l-4 2-1 0 2-2Z",
-  "M178 58l3-1 3 1-3 1Z",
-  "M354 53l7 4-2 1-3-2-7 3 0-2-2 1Z",
-  "M492 51l-1 2 2 1-2 2-8 2-8-1 2-1-4-1 4-1-4-1 4-2 3 2Z",
-  "M183 51l7-1 1 2-7 1-4 3-5-1 0-2-3 1 2-2-7 2 15-8 3 4Z",
-  "M341 46l-2 1-6-2 6-1Z",
-  "M195 42l-6 1 2-2Z",
-  "M351 45l-2 2 4-1 0 4 8-6 7 2-4 4-9 1-6 4-7 1-10 5-9 8 2 0-1 4 7 1 6 4 5 0-2 5 1 6 3-1 4-7-1-1 10-5 1-4-2-2 4-3 3-6 8 0 7 3-2 6 2 1 9-5 3 9-2 1 8 5 2 3-1 4-12 5-15 0-15 10 17-7 2 1-3 2-1 6 7 1 3-4 1 4-10 3-6 4-2 0 1-3 5-2-6 0-9 4-3 3 0 3 2 0-11 3 5 0-6 1-1 3-4 1 1 2-4 5 1-6-1 3-2 0 2 1-4 10-16 11-1 18-2 4-2 0-1-3-1-14-5 1-2-2-8 0 0 4-12-2-11 8-6 17 0 7 2 6 4 3 10-4 3-7 9-1-3 8-2 3-1-1 0 6-3 4 11-1 4 3-3 12 3 11 2 1 9-3 4 3 6-9 4 0 5-5 1 4-2 0 0 9 2-3-1-4 4-2 1-3 0 3 4 3 9 2 1-2 7 0-2 2 5 2 0 3 9 10 10 1 6 6 3 9-2 5 6 2 0 4 2-3 4 1 4 3 1 4 13 1 7 7 6 2 0 13-9 15 0 17-3 15-17 10-1 13-9 20-2 2-10-4 7 10-2 4-3 2-7 0 2 6-4 2-3-1 1 3 5 2-4 3 1 5-3 1 3 5 3 0-2 8-2 1 4 6-3 0-2 2 1 2-11-4-7-10 2-6-4 0 1-3-2-5 4 1-2-7-2 0 1 4-2-1-1-12-4-7 2-11-3-10-2-33-3-11-17-13-12-28-5-3 0-8 4-5-1-2-1 2-2-2 1-5 2-6 4-4 0-3 2 0 2-4 0-11-3-5 1-1-3-2-3 2 1 3-3 1 0-2-1 1-2-3-2 1-2-4-5-3 1-4-5-6 1-2-3 1-7-3-8-8-6 2-20-14 1-12-6-10 1-3-2-5-3-3 1-8-3-2-2 7 1 5 1-1 1 15 2 2-1 3-4-7 1-4-5-4 3-5-2-3-1-16-5-1 0-15 5-12 10-12 1-4 4 0-1 3 3-5-3-5-3-1 3-4-2-1 2-2-1-6 2-2 0-4-19-7-14 4 8-5-25 11-26 6 31-11-11 0 3-3-4-1 2-3 8-4 3 1 10-4-9 1-2-3 10-2 4 1 1-1-3-4 18-4 12-1 27 4 18-1 3-2 2 2 18 1 2 1-4 1 3 1 8 0 3-1-1-1 19 2 3-2 2 1-2 2 7-4-2-2 2-2 6-1 1 3-2 1Z",
-  "M315 39l-2 1 9-1 2 2 1-2 3 0 2 1-2 2 5 2-5 1 1 1-2 1-25-1 0-2 10 0-10-1 5-1-5-1 11-3Z",
-  "M383 39l-7 0-1-1 5 0Z",
-  "M364 39l9-1 0 3 7-2 5 2-1 1 4-1 1 2 4 0 2 3-5 1 11 3-6 4-4-3-2 1-1 1 3 2 0 3-1 2-6-3 2 4-8-2-5-4-6 1-2-1 11-2 5-3 0-2-7-4-5 1-14-2 3-1-3 0 1-2 11-2Z",
-  "M335 40l11-2-6 4Z",
-  "M778 39l-3 0-4-1 6 0Z",
-  "M358 38l-11 3 1-3Z",
-  "M313 38l-19 5-3-2 7-4Z",
-  "M786 36l-9 0 0-1 4 0Z",
-  "M355 36l-2 0-4 0 2-1Z",
-  "M775 35l-9 1-6-2 7 0Z",
-  "M340 35l10-1-3 2Z",
-  "M317 34l18 0-3 2-19 0Z",
-  "M626 43l-12-2 4-5 17-3 5 1-12 1-8 5Z",
-  "M351 33l10 0 2 2 16 1-18 1Z",
-  "M320 32l-4 2-10 0 9-2Z",
-  "M700 32l18 2 2 1-5 2 5 1 27 0 15 5-1-2 15 1-4-2 1-1 18 1 11 3 6-1 7 1 2 2 16 0 6 2 2-1-5-2 18 1 19 9-4 1 12 5-9 2 0 4-14 0 2 4 11 9-2 2 3 3-3 0 2 6-19-16-2-3 3 0-1-3 2-5-4-3-2 0 2 2-2 3-5-3-5 0 1 5 3 1-3 1-5-2-18 1-3 11 6 3 6-1 6 3 9 13 0 15-8 3 1 1-2 2 2 2-3 3 0 3 4 1 6 6 2 6-5 2-5-7 1-1-7-4-1-5-3-1-6 4 0-5-3-2-6 7 8 5 2-2 6 3-3 1-2 6 12 10 1 3-2 1 4 3 1 5-3 13-6 6-12 5 0 4-3-3 1-1-4-1-5 7 2 6 9 10 3 13-2 3-8 8 0-4-5-3-3-6-5-1 0-3-3 0 0 15 2 0 2 7 7 7 4 15-8-5-3-12-7-9 1-11-6-17-2-3-4 4-3-1-1-8-3-5-2 0-6-11-3 0 1 4-4-1-5 2 0 5-4 2-6 10-4 3 1 20-2 0 0 4-4 5-9-18-10-31-5 2-4-4 1-2-11-10-12 1-11-2-2-4-9 0-6-4-5-7-5 0 3 8 4 3 0 3 3 4 0-5 3 8 6-1 5-7 0 5 7 4 4 5-3 7-1-1 0 6-3 1-4 6-5 1-2 4-9 6-13 5-3-14-9-14-5-12-3-2-7-13-2 0 1-5-2 6-3-2-2-5 1 4 10 16-1 3 6 7 1 9 3 2 2 8 12 11-1 4 2 3 3 2 17-6 1 5-6 19-19 26-4 3-3 8-1 7 2 1-1 6 3 9 0 14-2 5-8 5-7 8 0 16-8 5 1 2-3 9-14 15-20 5-3-2-1-12-6-12-1-18-3-4-4-13 6-24-4-20-9-15 3-15-1-3-2 0-1-4-7 2-4-7-7 0-10 6-8-2-9 3-3-2-9-9-3-8-3-5-4-2-2-6 1-2-2-4 3-5 1-7-2-14 7-15 14-13 0-9 7-5 2-5 10 2 13-6 5 1 2-2 10 0 0 2 2-2-1 11 6 4 7 1 1 3 9 4 2-2 0-5 3-2 18 7 5-2 9 2 2-2 2-10-1-7-3-1-5 3-3-2-10 0-4-9 2-3 4 0 0-3 5 1 5-3 4 0 13 3 3-3-14-10 3-3-2-1 3-2-7 1-2 2 4 3-5 2-2 0 1-2-3-1 2-1-5-3-5 6-2 7 1 3 3 1-6 4-1-3-6 1 2 2-4-1 4 7 0 2-2-1-1 5-9-13 0-4-16-13-2 1 0 3 4 5 12 8-1 2-3-2-1 2 2 3-3 3 0-4-3-5-7-3-8-9-5 4-9 0 0 4-7 6-2 8-2 0-1 3-10 2-3-4-4 1 0-19 3-3 14 1 2-2 0-6-2-3-5-2 0-3 6 1 0-4 2 2 5-3 6-4 1-4 8-1 0-10 4-1 0 8 9 2 7-3 5 1 3-2 0-6 5 1-2-5 11-2-13 0-3-2-2-4 1-2 7-4-4-2-10 7-1 4 4 3-4 3-1 7-6 2-7-11-6 4-3-2-2-8 7-3 11-10 17-6 13 1-2 1 22 5 1 2-2 1-13-1 4 1 1 4 4 1 0-3 6 1-2-2 9-2-4-4 6 1 1 1-2 1 2 1 12-5 0 2 10-2 2 2 2-2-3-1 18 3-7-6 2-3 6 0 0 3 8 5-1 5 2 0 3-3-9-7 2-2-1-1 2 1 1 2 3-2 8 1-5-3 7 0 12-4 6 1Z",
-  "M630 109l12 13-2 0-1 5 2 4 8 3 4-1-1-7-4-3 0-3 4 0-3-4-2 3-1-4-8-6 3 0-1-2 2-1 2 1-1-5-5-1-7 4Z",
-  "M331 32l-4 1-2-1 2 0 2 0Z",
-  "M562 32l-3 0-3 0 0-1Z",
-  "M357 31l-5 1-1-1Z",
-  "M341 30l8 2-9-1 2 0-2 0Z",
-  "M700 31l-9 1 1-2Z",
-  "M538 30l19 1-13 2 1-1Z",
-  "M549 29l17 0-2 1Z",
-  "M607 29l-3 0-2 0-2 1-5-1 4 0 2 0 1 0 2 0Z",
-  "M690 31l-8 0-8-2 7-1Z",
-  "M373 30l-9 2-7-3 8-1Z",
-  "M367 28l50-1-28 3 3 0-13 4-15 0 10-2-5-1 7-1-3-1 5 0 1 0 3 0Z",
-  "M475 26l10 1-18 0 33 1-14 1 4 0-4 2 2 2-6 1 3 0 1 2-2 0 2 1-8 1 2 2-5 0 5 3-7-1 1 1-3 1 8 0-37 9-8 7-3 6-10-2-4-7 0-7 8-6-5 2-2-1 2-2 5 0-7-2 3-1-2-4-25-4 19-4Z",
-].join("");
-
-const grid = [
-  "M149 462 131 449 114 435 98 421 83 405 71 389 59 372 50 355 42 337 35 319 31 301 28 282 27 264 28 246 31 227 35 209 42 191 50 173 59 156 71 139 83 123 98 107 114 93 131 79 149 66 167 54 186 44 202 36 216 30 225 26",
-  "M211 462 196 449 181 435 168 421 156 405 145 389 136 372 128 355 121 337 116 319 112 301 110 282 109 264 110 246 112 227 116 209 121 191 128 173 136 156 145 139 156 123 168 107 181 93 196 79 211 66 226 54 241 44 255 36 267 30 274 26",
-  "M273 462 261 449 249 435 239 421 229 405 220 389 213 372 206 355 201 337 197 319 194 301 192 282 192 264 192 246 194 227 197 209 201 191 206 173 213 156 220 139 229 123 239 107 249 93 261 79 273 66 285 54 297 44 308 36 317 30 323 26",
-  "M334 462 325 449 317 435 309 421 302 405 295 389 290 372 285 355 281 337 278 319 275 301 274 282 274 264 274 246 275 227 278 209 281 191 285 173 290 156 295 139 302 123 309 107 317 93 325 79 334 66 344 54 353 44 361 36 368 30 372 26",
-  "M396 462 390 449 385 435 379 421 374 405 370 389 366 372 363 355 361 337 358 319 357 301 356 282 356 264 356 246 357 227 358 209 361 191 363 173 366 156 370 139 374 123 379 107 385 93 390 79 396 66 402 54 409 44 414 36 419 30 422 26",
-  "M458 462 455 449 452 435 450 421 447 405 445 389 443 372 442 355 440 337 439 319 438 301 438 282 438 264 438 246 438 227 439 209 440 191 442 173 443 156 445 139 447 123 450 107 452 93 455 79 458 66 461 54 464 44 467 36 469 30 471 26",
-  "M520 462 520 449 520 435 520 421 520 405 520 389 520 372 520 355 520 337 520 319 520 301 520 282 520 264 520 246 520 227 520 209 520 191 520 173 520 156 520 139 520 123 520 107 520 93 520 79 520 66 520 54 520 44 520 36 520 30 520 26",
-  "M582 462 585 449 588 435 590 421 593 405 595 389 597 372 598 355 600 337 601 319 602 301 602 282 602 264 602 246 602 227 601 209 600 191 598 173 597 156 595 139 593 123 590 107 588 93 585 79 582 66 579 54 576 44 573 36 571 30 569 26",
-  "M644 462 650 449 655 435 661 421 666 405 670 389 674 372 677 355 679 337 682 319 683 301 684 282 684 264 684 246 683 227 682 209 679 191 677 173 674 156 670 139 666 123 661 107 655 93 650 79 644 66 638 54 631 44 626 36 621 30 618 26",
-  "M706 462 715 449 723 435 731 421 738 405 745 389 750 372 755 355 759 337 762 319 765 301 766 282 766 264 766 246 765 227 762 209 759 191 755 173 750 156 745 139 738 123 731 107 723 93 715 79 706 66 696 54 687 44 679 36 672 30 668 26",
-  "M767 462 779 449 791 435 801 421 811 405 820 389 827 372 834 355 839 337 843 319 846 301 848 282 848 264 848 246 846 227 843 209 839 191 834 173 827 156 820 139 811 123 801 107 791 93 779 79 767 66 755 54 743 44 732 36 723 30 717 26",
-  "M829 462 844 449 859 435 872 421 884 405 895 389 904 372 912 355 919 337 924 319 928 301 930 282 931 264 930 246 928 227 924 209 919 191 912 173 904 156 895 139 884 123 872 107 859 93 844 79 829 66 814 54 799 44 785 36 773 30 766 26",
-  "M891 462 909 449 926 435 942 421 957 405 969 389 981 372 990 355 998 337 1005 319 1009 301 1012 282 1013 264 1012 246 1009 227 1005 209 998 191 990 173 981 156 969 139 957 123 942 107 926 93 909 79 891 66 873 54 854 44 838 36 824 30 815 26",
-  "M149 462H891",
-  "M59 372H981",
-  "M59 156H981",
-  "M149 66H891",
-].join("");
+export function MarketAtlas({lang}:{lang:Locale}){
+  const id=useId();
+  const [selected,setSelected]=useState(0);
+  const times=useCapitalTimes();
+  const en=lang==="en";
+  const local=times[markets.length];
+  const remote=times[selected];
+  return <section className={styles.atlas} data-motion-stage="market-atlas" data-reading-static=""
+    aria-labelledby={id} data-chapter-stop="" data-chapter-duration="1430">
+    <div className={styles.register} data-copy="">
+      <h3 id={id}>{en?"Across time zones":"跨时区交付"}</h3>
+      <p>{en?"I work in the Philippines. When I hear “by Friday,” I ask one question. Leaving our dock or arriving at theirs?":"我在菲律宾跟海外客户对接。客户说周五要货，我得先问清楚，是周五从我们厂里发出，还是周五就要送到他们厂里。"}</p>
+      <div className={styles.legend}>
+        <span>{en?"Customer markets":"客户市场"}</span>
+        <span>{en?"Manila":"马尼拉"} <time>{local?.time??"––:––"}</time></span>
+      </div>
+      {markets.map((m,i)=>{
+        const time=times[i];
+        const shift=time&&local&&time.day!==local.day;
+        const earlier=shift&&time.hh>local.hh;
+        return <button className={styles.row} key={m.code}
+          onPointerEnter={e=>{if(e.pointerType==="mouse")setSelected(i);}}
+          onFocus={()=>setSelected(i)} onClick={()=>setSelected(i)}
+          aria-pressed={i===selected} type="button" style={{"--order":i} as CSSProperties}>
+          <span aria-hidden="true">{m.code}</span>
+          <strong>{m[lang]}</strong>
+          <span>{m.city[lang]}</span>
+          <time>{shift&&<small>{earlier?(en?"Yesterday":"昨天"):(en?"Tomorrow":"明天")}</small>}{time?.time??"––:––"}</time>
+        </button>;
+      })}
+    </div>
+    <div className={styles.plot} aria-hidden="true" data-timepiece="">
+      <Dial index={selected} reading={remote}/>
+      <div className={styles.city}>{markets[selected].city[lang]} <time>{remote?.time??"––:––"}</time></div>
+    </div>
+  </section>;
+}

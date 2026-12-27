@@ -12,11 +12,24 @@ const frames = [
   { name: ["Machine panel", "机床面板"], project: "takt-simulator", action: ["Try the simulator", "试算生产节拍"] },
   { name: ["Handover", "交接台"], project: "notice-workbench", action: ["Inspect the notice", "查看生产通知单"] },
   { name: ["Planning", "计划办公室"], project: "erp", action: ["Check material supply", "核对物料缺口"] },
-  { name: ["Writing desk", "书桌"], project: "six-sigma-study", action: ["Try Fly View", "体验飞阅"] },
+  { name: ["Writing desk", "书桌"], project: "", action: ["Explore the hub", "查看轴承拆解"] },
 ] as const;
+const fieldNotes=[
+  ["I laid out the machines around the overhead gantry. The loader reaches across the line, leaving the aisle clear for the cart below.",
+    "我先定了机械手能走多远，再排这几台机床。工件从上方传过去，地面还留得出一条物流通道。"],
+  ["The screen on the machine shows the very same 36-second cycle I tested in the simulator.",
+    "机床面板上的 36 秒，就是我在仿真里调过的那道工序。"],
+  ["One line of ink connects two rooms. The camera follows the barcode on the paper into the planning office.",
+    "交接台和计划室之间隔着一道墙。我用通知单上那枚条码，把镜头带到了办公室。"],
+  ["The camera lands on the shortage of 48 seals. I left the purchase quantity in packs, the way a planner orders them.",
+    "镜头停在短缺的 48 件油封上。到了采购那一行，单位就得换成供应商发货用的整包。"],
+  ["The last page on the desk is also the drawing that introduces the hub. The two views share the same axis.",
+    "书桌上的最后一页画着轮毂轴承。镜头对正它的轴线，纸面上的零件就能接着拆开。"]
+] as const;
+const clay = (i:number) => "/portfolio/folio/factory-film/structure-"+i+".webp?v=17";
 const film = "/portfolio/folio/factory-film-75/";
-const still = (i:number) => film + "stop-" + i + ".webp";
-const thumb = (i:number) => film + "rail-" + i + ".webp";
+const still = (i:number) => film + "stop-" + i + ".webp?v=17";
+const thumb = (i:number) => film + "rail-" + i + ".webp?v=17";
 
 export function FactoryStudy({ english }: { english: boolean }) {
   const [{ scene, previous }, setView] = useState({ scene: 0, previous: 0 });
@@ -86,12 +99,15 @@ export function FactoryStudy({ english }: { english: boolean }) {
       if (token === request.current)
         setView(last => last.scene===i ? last : {scene:i, previous:last.scene});
     };
-    if (!i || (i===scene && originals.includes(i))) {
+    if (!i || originals.includes(i)) {
       show();
       setPending(null);
       return;
     }
     setPending(i);
+    const structure = new window.Image();
+    structure.decoding = "async";
+    structure.src = clay(i);
     const image = new window.Image();
     image.decoding = "async";
     image.src = still(i);
@@ -103,7 +119,7 @@ export function FactoryStudy({ english }: { english: boolean }) {
     // file is slow or missing. Resolution changes never restart the wipe.
     const timer = window.setTimeout(showPreview, 720);
     try {
-      await image.decode();
+      await Promise.all([image.decode(),structure.decode()]);
       if (token !== request.current) return;
       setOriginals(list => list.includes(i) ? list : list.concat(i));
       show();
@@ -116,42 +132,35 @@ export function FactoryStudy({ english }: { english: boolean }) {
 
   return <section id="study" className={styles.study} lang={english ? "en" : "zh-CN"} aria-labelledby="scene-study-title">
     <div className={styles.intro}>
-      <h2 id="scene-study-title" data-reveal="title">{english ? "The opening shot" : "开场的车间"}</h2>
+      <h2 id="scene-study-title" data-reveal="title">{english ? "Building the plant" : "工厂建模"}</h2>
     </div>
     <figure data-reading-static="" data-angle={scene} aria-busy={pending!==null}>
       <div ref={frame} className={styles.frame} data-sweep="false" data-reverse={scene<previous} data-motion-stage="lighting-study" data-chapter-stop="" data-chapter-duration="2480">
-        <div className={styles.plates} data-entering={scene === 0 && previous !== 0} aria-hidden={scene !== 0}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/portfolio/folio/factory-film/structure-0.webp" decoding="async" width="1920" height="1080" loading="lazy"
-            alt={english ? "Factory geometry before materials and lighting" : "车间添加材质和光照之前的建模结构"} />
-          <div className={styles.finished}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={still(0)} decoding="async" width="1920" height="1080" loading="lazy"
-              alt={english ? "The same machine hall in finished daylight" : "同一间机加工车间完成日光布置后的效果"} />
-          </div>
-        </div>
-        {frames.map((item, i) => i !== 0 && (i === scene || i === previous) &&
-          <Image key={i} className={styles.shot} data-entering={i === scene} aria-hidden={i !== scene}
-            alt={item.name[language]} src={originals.includes(i) ? still(i) : thumb(i)} width={1920} height={1080} loading="eager" unoptimized/>)}
-        {href && <a href={href} data-project-room={shot.project} aria-haspopup="dialog" className={styles.open}
-          aria-label={shot.action[language]}><ArrowUpRight aria-hidden size={23}/></a>}
-        <div hidden={scene > 0} className={styles.divider} data-scrub-axis="" {...scrub} aria-hidden="true"><span><MoveHorizontal size={19}/></span></div>
-        <input hidden={scene > 0} ref={range} className={styles.scrubber} type="range" min="0" max="100" defaultValue="100"
+        {frames.map((item,i)=> (i===scene || i===previous) &&
+          <div key={i} className={styles.plates} data-entering={i===scene && scene!==previous} aria-hidden={i!==scene}>
+            <Image src={clay(i)} unoptimized decoding="async" width={1920} height={1080} loading={i?"eager":"lazy"}
+              alt={item.name[language]+(english?" · Clay model":" · 白模")} />
+            <div className={styles.finished}>
+              <Image src={!i || originals.includes(i)?still(i):thumb(i)} unoptimized decoding="async" width={1920} height={1080}
+                loading={i?"eager":"lazy"} alt={item.name[language]+(english?" · Finished image":" · 成片")} />
+            </div>
+          </div>)}
+        <div className={styles.divider} data-scrub-axis="" {...scrub} aria-hidden="true"><span><MoveHorizontal size={19}/></span></div>
+        <input ref={range} className={styles.scrubber} type="range" min="0" max="100" defaultValue="100"
           aria-label={english ? "Amount of the finished image shown, percent" : "成片在对照图中所占的百分比"}
           onPointerDown={e => compare(e.currentTarget.valueAsNumber, false)}
           onChange={e => compare(e.currentTarget.valueAsNumber, false)} />
       </div>
       <figcaption className={styles.captionBar} aria-live="polite">
         <h3>{shot.name[language]}</h3>
-        {scene===0 && <p>{english
-          ?"I planned the camera move with a bare model first. Then came the brushed metal, the glass and the light from those tall windows."
-          :"我先用白模走了一遍镜头，定好它从哪排机床旁经过。再加上金属、玻璃，还有从高窗照进来的光。"}</p>}
+        <p>{fieldNotes[scene][language]}</p>
         {href && <a href={href} data-project-room={shot.project} aria-haspopup="dialog" className={styles.action}>
           {shot.action[language]} <ArrowUpRight aria-hidden size={19}/>
         </a>}
-        <div hidden={scene > 0} className={styles.switches} data-reveal="row" role="group" aria-label={english ? "Compare model and final image" : "对照场景的制作阶段"}>
-          <button ref={model} type="button" aria-pressed={false} onClick={() => compare(0, true)}>{english ? "Bare model" : "白模"}</button>
-          <button ref={finished} type="button" aria-pressed={true} onClick={() => compare(100, true)}>{english ? "Finished image" : "材质与光照"}</button>
+        {scene===4 && <a href="#hub" className={styles.action}>{shot.action[language]}<ArrowUpRight size={18} aria-hidden/></a>}
+        <div className={styles.switches} data-reveal="row" role="group" aria-label={english ? "Compare model and final image" : "对照场景的制作阶段"}>
+          <button ref={model} type="button" aria-pressed={false} onClick={() => compare(0, true)}>{english ? "Clay model" : "白模"}</button>
+          <button ref={finished} type="button" aria-pressed={true} onClick={() => compare(100, true)}>{english ? "Final" : "成片"}</button>
         </div>
       </figcaption>
       <div className={styles.strip} data-filmstrip="" role="group" aria-label={english ? "Camera positions" : "机位"}

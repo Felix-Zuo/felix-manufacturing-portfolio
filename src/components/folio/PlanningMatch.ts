@@ -44,7 +44,9 @@ export function planningMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:
     const pins=Array.from(a.querySelectorAll('[data-motion-stage="market-atlas"] g[data-active] > circle:last-of-type'),centre)
       .sort((u,v)=>u.x-v.x);
     if(pins.length!==5)return null;
-    const ends=bars.map(bar=>project(bar,0)).concat(project(bars.at(-1)!,1));
+    const gate=plot.querySelector<SVGGElement>("[data-dispatch]")?.getScreenCTM();
+    const last=gate?new DOMPoint(0,0).matrixTransform(gate):project(bars.at(-1)!,1);
+    const ends=bars.map(bar=>project(bar,0)).concat(last);
     const overlay=document.createElementNS("http://www.w3.org/2000/svg","svg");
     overlay.setAttribute("aria-hidden","true");
     overlay.style.cssText="position:fixed;z-index:4;pointer-events:none;left:0;top:"+top+"px;width:"+w+"px;height:"+h+"px;overflow:hidden";
@@ -62,8 +64,8 @@ export function planningMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:
     });
     document.body.append(overlay);
     restore.push(()=>overlay.remove());
-    const leave=copy(a,'[data-motion-stage="prior-programs"] > :is(h3,ul),[data-motion-stage="market-atlas"] > :not([aria-hidden])');
-    const enter=copy(b,'[data-motion-stage="management"] > :first-child,[data-gantt] ~ *');
+    const leave=copy(a,'[data-motion-stage="prior-programs"] > [data-vanish],[data-motion-stage="market-atlas"] > [data-copy]');
+    const enter=copy(b,'[data-motion-stage="management"] > :first-child,[data-gantt] ~ *,[data-approach]');
     const grid=hold(plot);
     return cut(t=>{
       const coords=pins.map((start,i)=>{
@@ -95,7 +97,7 @@ export function planningMatch(a:HTMLElement,b:HTMLElement,top:number,w:number,h:
   const last=project(bars[3],.5),target=centre(card);
   const area=desk.getBoundingClientRect(),ticket=card.getBoundingClientRect();
   const place=hold(desk);
-  const leave=copy(a,'[data-motion-stage="management"] > :first-child,[data-gantt] ~ *');
+  const leave=copy(a,'[data-motion-stage="management"] > :first-child,[data-gantt] ~ *,[data-approach]');
   const enter=copy(b,"[data-copy]");
   const bg=b.style.backgroundColor;
   const surface=document.createElement("div");

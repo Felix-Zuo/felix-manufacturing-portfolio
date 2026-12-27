@@ -15,9 +15,9 @@ const workbench="https://felix-zuo.github.io/";
 export const catalog:Entry[]=[
   {
     id:"erp", section:"erp", name:t("Factory ERP","工厂 ERP"),
-    title:t("Will the seals arrive in time?","油封能赶上装配吗？"),
-    body:t("I built the planning and counting tools for a bearing plant. A part in transit only counts if it can make the build date. Here, 120 hubs need one seal each, plus eight spares.",
-      "我给轴承厂做了物料计划和盘点工具。在途的料赶不上装配日，就不能算进可用库存。这批 120 套轮毂每套用一只油封，还要留 8 只备用。"),
+    title:t("Will the seals arrive in time?","装配当天，油封够吗？"),
+    body:t("The order is for 120 hubs, with one seal per hub and eight spares. I wrote the ERP to count incoming seals only if they’re due by the day of assembly.",
+      "120 套轮毂，每套装一只油封，另备 8 只。写工厂 ERP 时，我给在途物料加了个条件，最迟在装配当天到货，才能计入这批订单的可用量。"),
     prompt:t("Seal delivery dates and count cards","油封到货日与盘点卡"),start:1,
     scenarios:[
       sample(t("15 Apr","4 月 15 日"),"+16",t("spare","只结余"),t("The delivery arrives before the 16 April build. With 80 in stock and 64 more arriving, there are 16 to spare.","16 日装配前，库存 80 只加到货 64 只，备足 128 只后仍有结余。")),
@@ -28,21 +28,21 @@ export const catalog:Entry[]=[
   },
   {
     id:"shipping", section:"shipping",name:t("Shipping","海运在途监控"),
-    title:t("An ETA isn’t an arrival.","船期到了，船到了吗？"),
-    body:t("I built a control tower that compares carrier updates with port events. Weather, holidays and local notices help me decide when to call the agent and when to move a delivery slot.",
-     "我把船司动态、港口记录和天气、节假日、港口公告放在一起看。遇到延误，能早点问清靠泊时间，给收货和提箱留出余地。"),
+    title:t("When can the truck go in?","提箱的车，几点到？"),
+    body:t("A ship can reach port hours before it gets a berth. My shipping tracker pairs carrier updates with port notices, weather and holiday hours so I know when to call the agent about pickup.",
+     "船已经到港，也可能还在等泊位。我做的监控站能同时查船司动态、港口公告和天气。赶上假期，还要问清楚码头哪天能提箱。"),
     prompt:t("Blue Fern · port log","蓝蕨号 · 港口记录"),live:"https://shipping-control-tower.vercel.app/",
     scenarios:[
       sample(t("Under way","在途"),"03:15",t("16 Jun","6 月 16 日"),t("Departure confirmed. The dashed route is an estimate until a new position comes in.","船司确认开航。下一条船位报告到来前，虚线表示预计航线。")),
-      sample(t("Overdue","逾期"),"+6",t("hours","小时"),t("No berth record at 14:00. The terminal is on holiday hours. I’d check the berth window with the agent.","14 点仍无靠泊记录。码头按假期作业时间运行，我会先跟船代确认泊位。")),
+      sample(t("Overdue","逾期"),"+6",t("hours","小时"),t("No arrival recorded by 14:00. The terminal is on holiday hours. I’d check the berth window with the agent.","14 点还查不到抵港记录。码头按假期作业时间运行，我会先跟船代确认泊位。")),
       sample(t("In port","抵港"),"16:00",t("18 Jun","6 月 18 日"),t("The 16:00 report confirms arrival at 15:20. Berthing and unloading still need confirmation before pickup.","16 点的港口记录确认船已在 15:20 抵港。派车提箱前，还得问清靠泊和卸货时间。"))
     ]
   },
   {
     id:"takt-simulator",section:"work",shot:1,start:2,name:t("Line simulation","节拍仿真"),
     title:t("Which machine sets the pace?","哪台机床决定产量？"),
-    body:t("I modelled machining, transfer and buffers so I could test a change before moving equipment. In this simplified line the other stations take 20 and 24 seconds per part.",
-      "我把加工、搬运和工序间的缓存放进仿真器，先试算，再决定要不要动设备。这里用三道工序举例，前后两站分别用时 20 秒和 24 秒。"),
+    body:t("The first machine takes 20 seconds per part and the last takes 24. How fast does the one in between need to be? I modelled the machines, transfers and buffers to find out before changing the line.",
+      "头一道工序用 20 秒，最后一道用 24 秒。中间这台机床提速到多少就够了？改线之前，我会先在仿真器里试一遍，连搬运时间、工序间能存几件都算进去。"),
     prompt:t("Middle station · cycle time","中间工位 · 单件用时"),repo:"factory-takt-simulator",live:workbench+"factory-takt-simulator/",
     caseStudy:"trial-production-takt-simulation-changeover-improvement",
     scenarios:[36,30,24,20].map(seconds=>sample(t(seconds+" s",seconds+" 秒"),String(3600/Math.max(seconds,24)),t("parts/h","件／小时"),
@@ -50,9 +50,9 @@ export const catalog:Entry[]=[
   },
   {
     id:"notice-workbench",section:"work",shot:2,name:t("Notice Studio","生产通知单"),
-    title:t("One less form to type.","让排程表直接出单。"),
-    body:t("I linked the order, drawing revision and material list to a reusable notice. Preparing one used to take me about half an hour. The tool now fills it in under a minute, ready for a human check.",
-      "我把订单、图纸版本、用料和通知单模板关联起来。过去手工准备一张单要花约半小时，现在不到一分钟就能填好，交给发单人复核。"),
+    title:t("From schedule to work order","用排程表开工单"),
+    body:t("A single notice used to take me half an hour to prepare. Now I select an order and the workbench fills in the drawing revision and materials in under a minute. I still check it before release.",
+      "以前开一张生产通知单，光找图纸、核用料、填表就得半小时。现在选好订单，工作台不到一分钟就能把单子填好，发单人复核后再下发。"),
     prompt:t("Sample work order","样例工单"),repo:"factory-production-notice-agent",live:workbench+"factory-production-notice-agent/showcase.html",
     caseStudy:"production-notice-workflow-standardization",start:1,
     scenarios:[
@@ -70,15 +70,15 @@ export const catalog:Entry[]=[
     caseStudy:"supply-production-delivery-operations-visibility",start:2,
     scenarios:[
       sample(t("Demand","需求"),"135",count,t("The demand sheet gives the quantity requested.","从需求表核对订货数量。")),
-      sample(t("Delivered","已交付"),"50",count,t("Only confirmed deliveries count here. Finished stock is separate.","只计已经交付的数量，暂存仓库的成品另算。")),
-      sample(t("Outstanding","待交付"),"85",count,t("135 requested less 50 delivered. The balance is open, not necessarily overdue.","135 件需求扣掉已交付的 50 件，还差 85 件。是否逾期要再看交期。"))
+      sample(t("Listed for delivery","交付表合计"),"50",count,t("The fulfillment file includes 40 booked and 10 completed. Adding both rows hides that distinction.","交付表里一条是预订 40 件，一条是完成 10 件。只看合计就看不出区别。")),
+      sample(t("Marked complete","标记完成"),"10",count,t("REQ-002 has 10 marked complete. Another 40 are booked on REQ-001, and 85 have no fulfillment record yet.","第二张订单有 10 件标为完成。第一张订单还有 40 件标为预订，另外 85 件没出现在交付表里。"))
     ]
   },
   {
     id:"ops-platform",section:"practice",start:5,name:t("Order release","营运决策平台"),
     title:t("Can we release this order?","这张订单能放行吗？"),
-    body:t("I brought the evidence for six release checks into one view. Each open question has an owner, and the final decision stays with the operations manager.",
-      "我把订单放行前的六项检查放在同一页。没确认的事项能找到负责人，最后由营运经理决定是否放行。"),
+    body:t("The line has enough capacity, but there’s a quality alert. My release view shows all six checks, who can clear each one and what the operations manager still needs to sign off.",
+      "产能够了，质量预警还没查清，这张单能签吗？我把放行前的六项检查汇到一页。哪项没确认、该找谁，都留给营运经理签字前核对。"),
     prompt:t("Sample release review","模拟放行检查"),repo:"factory-ops-intelligence-platform",live:workbench+"factory-ops-intelligence-platform/showcase.html",
     scenarios:[
       sample(t("Materials","物料"),"2",t("to review","项待核"),t("Four materials are covered. Planning still needs to confirm two.","4 项物料够用，还有 2 项要请计划员确认。")),
@@ -91,9 +91,9 @@ export const catalog:Entry[]=[
   },
   {
     id:"data-pocket-lab",section:"practice",name:t("Pocket Lab","工厂数据口袋手册"),
-    title:t("What’s inside a part number?","一个料号里藏着什么？"),
-    body:t("I made an offline Android guide to factory data. In this example, following a subassembly down one level reveals the parts that go into it.",
-      "我把工厂数据里常见的概念做成离线手册。用这里的物料清单做例子，点开组件，就能再往下看一层。"),
+    title:t("A closer look at P-100","拆开 P-100 看物料清单"),
+    body:t("Looking up a part number on the floor often leads to a second question. What goes into it? My Android handbook lets you follow P-100 down to its components, even offline.",
+      "站在车间里查一个料号，常常得顺手再查它下面的零件。这本安卓手册可以离线用。点开 P-100 的组件，就能看到下一级物料。"),
     prompt:t("Bill of materials","物料清单"),repo:"factory-data-pocket-lab",live:"https://github.com/Felix-Zuo/factory-data-pocket-lab/releases/tag/v0.4.0",
     scenarios:[
       sample(t("Product","成品"),"P-100",t("product","成品"),t("The finished product contains an assembly, a housing and screws.","成品由组件、外壳和螺钉组成。")),
@@ -102,9 +102,9 @@ export const catalog:Entry[]=[
   },
   {
     id:"hulunguard",section:"practice",name:t("HulunGuard","HulunGuard"),
-    title:t("Show me the test result.","说做完了，测试过了吗？"),
-    body:t("My desktop monitor compares an AI assistant’s completion claim with its test log. These three cases use the project’s public test fixtures.",
-      "我做了一个桌面工具，把 AI 助手的交付回复和测试日志放在一起核对。这里选的是项目里三组公开测试样例。"),
+    title:t("A second look at the test log","从测试日志里核实结果"),
+    body:t("“Fixed” is easy to say. Did the tests run? I built HulunGuard to compare an AI assistant’s reply with the log. These examples come from its public test suite.",
+      "助手说“修好了”，测试到底跑过没有？这是我写 HulunGuard 的起因。这里有三段公开样例，可以对着日志看它为什么提醒我复查。"),
     prompt:t("Evidence in the log","日志里有什么"),repo:"HulunGuard",live:"https://github.com/Felix-Zuo/HulunGuard/releases",
     scenarios:[
       sample(t("Claim only","只有回复"),"71",t("risk score","风险分"),t("The task is marked complete, but there’s no test evidence. Recheck it.","回复写着已完成，日志里没有测试证据，需要复查。")),
@@ -114,9 +114,9 @@ export const catalog:Entry[]=[
   },
   {
     id:"six-sigma-study",section:"practice",name:t("Fly View","飞阅 Fly View"),
-    title:t("I keep the whole sentence.","记单词，也记住那句话。"),
-    body:t("I built a bilingual Android reader so I could take the sentence, page and book into my next review. The interval changes with how well I remember the phrase.",
-      "学语言时，我总想看看一个词当时是怎么用的。于是我给双语阅读器做了词卡，把原句、书名和页码一起留下，再按记忆程度安排复习。"),
+    title:t("A word in its original sentence","把生词和原句存到一起"),
+    body:t("I often remember where a word sat on the page before I remember what it meant. Fly View keeps that sentence, the page number and the book together on a flashcard.",
+      "我学外语时，常常要翻回书里看一个词是怎么用的。后来我给飞阅加了词卡。下次复习，原句、书名、页码都跟着这个词一起出现。"),
     prompt:t("When to review the word","下次复习时间"),repo:"six-sigma-study-app",
     scenarios:[
       sample(t("Again","没记住"),"10",minutes,t("A new card studied at 10:00 comes back at 10:10.","上午 10 点刚学的新词卡，10:10 就会再见面。")),

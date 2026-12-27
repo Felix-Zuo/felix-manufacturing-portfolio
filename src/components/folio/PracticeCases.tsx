@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import type { Locale } from "./guidedShots";
 import { findEntry } from "./projectCatalog";
+import { Trials } from "./CaseInserts";
 import { ProjectLink } from "./ProjectRoom";
 import { Line, Notice, Ledger, Release } from "./LinePlates";
 import { Assembly, Check, Reader } from "./PersonalPlates";
@@ -14,16 +14,16 @@ const editions=[
   {
     id:"takt-simulator", anchor:"simulation", Art:Line, ms:2450,
     name:t("Factory Takt Simulator","产线节拍仿真"),
-    title:t("The slowest station\nsets the pace.","哪一站拖慢了\n整条产线？"),
-    intro:t("I built a simulator to see where parts queue up before we move a machine. On this three-station line, cutting the middle cycle from 36 to 24 seconds lifts theoretical output from 100 to 150 parts an hour.",
-      "我把机床、搬运和工位间的缓存搬进仿真器，先看零件会在哪儿排队。拿这三站试算，中间一站从 36 秒缩到 24 秒，整线理论时产就从 100 件提高到 150 件。"),
-    note:t("At 24 seconds the last station sets the same limit. Speeding up the middle station again won’t help.","再单独提速中间这台，产量也不涨了。末站同样要 24 秒。"),
+    title:t("One station,\n12 seconds slower.","中间这台，\n慢了 12 秒。"),
+    intro:t("Taking four seconds off the first machine gets us no extra parts. My simulator shows why. Cutting the middle cycle from 36 to 24 seconds raises the theoretical limit from 100 to 150 parts an hour.",
+      "仿真器里，一号机快了四秒，整线每小时还是 100 件。把二号机从 36 秒缩到 24 秒，理论产量才会升到每小时 150 件。"),
+    note:t("At 24 seconds the last station sets the same limit. Speeding up the middle station again won’t help.","末站也要 24 秒。接下来只改中间这台，整线产量就不会再涨了。"),
     evidence:"/evidence/takt-simulator-workbench.png", source:t("Simulator screen","仿真器实图"),
   },
   {
     id:"notice-workbench",anchor:"notice-desk",Art:Notice,ms:2540,
     name:t("Production Notice Studio","生产通知单"),
-    title:t("Half an hour\nto under a minute.","开一张单，\n不到一分钟。"),
+    title:t("A work order in\nunder a minute.","开一张单，\n不到一分钟。"),
     intro:t("I used to copy order numbers, quantities and drawing revisions by hand. I linked the schedule to the notice template so the person issuing it can spend that time checking the job.",
       "翻排程、找图号、逐项抄物料，以前我开一张生产通知单要花半小时。把排程接进制单工具后，不到一分钟就能填好，交给发单人复核。"),
     note:t("A01 finishes at 14:00 with drawing R3. Half an hour later, B01 starts with R2. That’s why I print the revision beside each order.","14:00，A01 收工，用的是 R3 图纸。半小时后 B01 开工，得换 R2。交班时，看一眼工单号就能核对版本。"),
@@ -32,19 +32,21 @@ const editions=[
   {
     id:"excel-dashboard",anchor:"reports",Art:Ledger,ms:2100,
     name:t("Operations Data Workbench","营运数据工作台"),
-    title:t("Five files.\nOne order.","五张表，\n同一笔订单。"),
-    intro:t("Demand, inventory, replenishment, output and deliveries all came in different formats. I mapped the fields once and kept the source rows so two teams can trace a difference back to the same order.",
-      "需求、库存、补货、产量、交付，五张表各有各的叫法。我统一字段，保留每一行的出处。两边数字对不上，就能顺着汇总数查回去。"),
-    note:t("Of 135 parts ordered, 50 have shipped. The other 85 are open. We still need the due date before we call them late.","订了 135 件，交了 50 件。剩下 85 件还没交，算不算延误得再看交期。"),
+    title:t("Fifty units.\nAll delivered?","这 50 件，\n都交了吗？"),
+    intro:t("I built a workbench that links five spreadsheets back to their source rows. In this example the delivery column adds up to 50. One row says 10 complete. The other 40 are still marked as booked.",
+      "我把需求、库存、补货、产量和交付五张表接到一起，汇总时保留了原始行。这组样例里，交付栏加起来是 50 件。查回去，只有 10 件标了完成，另外 40 件还停在预订状态。"),
+    note:t("Before I give the customer an answer, I’d ask dispatch for the shipping record on those 40.",
+      "回复客户之前，我会先请发运同事把那 40 件的出库记录找出来。"),
     evidence:"/portfolio/folio/evidence/operations-sample.webp",source:t("Workbench screen","工作台实图"),
   },
   {
     id:"ops-platform",anchor:"release",Art:Release,ms:2050,
     name:t("Order release · Operations Intelligence","营运决策平台 · 订单放行"),
-    title:t("Room on the line.\nStill on hold.","产能有余，\n这单还得等。"),
-    intro:t("My prototype pairs each release check with the person responsible. The line can make all 1,200 kits. Planning still needs to confirm two materials and Quality has a warning at OP-40.",
-      "我把每一项放行依据和负责人放到了一起。这笔模拟订单要 1,200 套，车间排得下。可计划员还有两种料要确认，质量同事也收到了 OP-40 的预警。"),
-    note:t("Materials, trade and quality need a response before the operations manager signs off.","物料、合规和质量都有了答复，营运经理才能决定是否放行。"),
+    title:t("The line is free.\nI’d still wait.","产线排得下，\n这单还得等。"),
+    intro:t("This sample order calls for 1,200 kits in 11 days. Weekly capacity is 9,975. I built a prototype that checks the order against 17 records and routes the open questions to planning, trade and quality.",
+      "样例订单要在 11 天内交 1,200 套，产线一周能做 9,975 套。我做的放行原型把订单和 17 条记录放在一起核对，找出了三件还得问清楚的事。"),
+    note:t("I’d ask Planning about the two materials, Trade about the alerts and Quality about OP-40 before sending this up for approval.",
+      "我会先找计划员核实两种料，请合规同事核对三条提示，再和质量工程师确认 OP-40 的预警。三方都有了答复，再交营运经理签字。"),
     evidence:"/evidence/ops-platform-overview.png",source:t("Prototype screen","原型实图"),
   },
   {
@@ -59,10 +61,10 @@ const editions=[
   {
     id:"hulunguard",anchor:"verification",Art:Check,ms:2020,
     name:t("HulunGuard · Desktop","HulunGuard · 桌面工具"),
-    title:t("“Done.”\nDid it pass?","AI 写完了，\n测试过了吗？"),
-    intro:t("When I code with AI, I want to see what actually ran. I built a desktop tool that checks a completion message against the test log and flags what I should review.",
-      "跟 AI 一起写代码，最怕收到一句干脆的“做完了”，往上翻却全是报错。我写了个桌面工具，帮我把交付回复和测试记录对一遍。"),
-    note:t("A passing test only helps if it covers this task. In the third example, checkpoint K1 links the task to test run E1.","测试通过了，还得看它测的是不是这次改动。第三组里，检查点 K1 把任务和测试记录 E1 对上了。"),
+    title:t("“I fixed it.”\nWhich test passed?","“改好了。”\n测试记录呢？"),
+    intro:t("An AI can sound confident even when every test is red. Now my desktop tool checks the AI’s reply against the test log before I take its word for it.",
+      "我用 AI 写代码时，偶尔会碰到这样的情况。回复里说问题解决了，往上翻却全是报错。于是我写了个桌面工具，把回复和日志对一遍，提醒我哪里需要再查。"),
+    note:t("In the last case, I can follow checkpoint K1 straight to a passing run, E1, for this change.","最后一组里，我能从检查点 K1 查到这次改动对应的测试记录 E1。"),
     evidence:"",source:t("",""),
   },
   {
@@ -90,17 +92,18 @@ function Print({edition,lang}:{edition:typeof editions[number];lang:Locale}) {
         <p className={s.name}>{edition.name[lang]}</p>
         <h2 id={anchor+"-title"}>{edition.title[lang].split("\n").map(line=><span key={line}>{line}</span>)}</h2>
         <p className={s.lead}>{edition.intro[lang]}</p>
+        {anchor==="release"&&<p id="release-decision" className={s.decision}>{edition.note[lang]}</p>}
       </div>
-      <figure className={s.illustration} data-artwork="">
+      <figure className={s.illustration} data-artwork="" aria-describedby={anchor==="release"?"release-decision":undefined}>
         <Art en={en}/>
-        <figcaption className={s.note}>{edition.note[lang]}</figcaption>
+        {anchor!=="release"&&<figcaption className={s.note}>{edition.note[lang]}</figcaption>}
       </figure>
       <div className={s.links} data-extras="">
+        <ProjectLink id={id} lang={lang}/>
         {edition.evidence && <a className={s.proof} href={edition.evidence} target="_blank" rel="noreferrer">
-          <Image src={edition.evidence} width={176} height={98} unoptimized alt={edition.source[lang]} loading="lazy"/>
+          {edition.source[lang]}
           <ArrowUpRight size={14} aria-hidden/>
         </a>}
-        <ProjectLink id={id} lang={lang}/>
         <a href={external??"https://github.com/Felix-Zuo/"+entry.repo} target="_blank" rel="noreferrer">
           {id==="takt-simulator"?(en?"Run simulator":"运行仿真"):
             id==="data-pocket-lab"||id==="hulunguard"?(en?"Releases":"安装包"):
@@ -114,7 +117,7 @@ function Print({edition,lang}:{edition:typeof editions[number];lang:Locale}) {
 export function WorkStories({lang}:{lang:Locale}){
   const exhibit=(edition:typeof editions[number])=><Print key={edition.id} edition={edition} lang={lang}/>;
   return <>
-    <section id="work" aria-label={lang==="en"?"Factory software":"制造现场的工具"}>{editions.slice(0,4).map(exhibit)}</section>
+    <section id="work" aria-label={lang==="en"?"Factory software":"制造现场的工具"}>{exhibit(editions[0])}<Trials english={lang==="en"}/>{editions.slice(1,4).map(exhibit)}</section>
     <section id="practice" aria-label={lang==="en"?"Independent projects":"独立作品"}>{editions.slice(4).map(exhibit)}</section>
   </>;
 }

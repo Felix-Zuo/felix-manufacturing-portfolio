@@ -25,9 +25,13 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
     let reveal = 0;
     let transfer: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // The word, lamp and indicator are registered to a specific frame.
+    // Prefetch under the book, but hold the current frame while it is moving.
+    const book = compact ? host.closest<HTMLElement>("[data-portfolio]") : null;
+    const stepping = () => book?.dataset.chapterPhase === "travel";
     const permitted = () => !motion.matches && !data.matches && !conserveData();
     const covered = () => document.hidden || !!document.querySelector("dialog[open]");
-    const mayPlay = () => visible && !covered() && permitted() && !userPaused && !finished && !failed && !disposed;
+    const mayPlay = () => visible && !stepping() && !covered() && permitted() && !userPaused && !finished && !failed && !disposed;
     const clearTransfer = () => {
       clearTimeout(timer);
       timer = undefined;
@@ -66,7 +70,7 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
       try {
         const small = compact && host.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 960;
         const candidate = small ? base + "mobile/" + clip + ".mp4" : movieURL(base, clip);
-        const chosen = await playbackSource(candidate);
+        const chosen = await playbackSource(candidate+(compact?"?v=17":""));
         if (controller.signal.aborted || disposed) return;
         loaded = true;
         video.preload = "auto";
@@ -86,7 +90,7 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
         clearTransfer(); video.pause();
         return;
       }
-      if (!visible) video.pause();
+      if (!visible || stepping()) video.pause();
       if (failed || finished || userPaused || disposed) return;
       if (loaded) {
         if (visible && video.paused) play();
@@ -135,6 +139,8 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
       sync();
     }, {rootMargin:"900px 0px"});
     ahead?.observe(host);
+    const handoff = book && new MutationObserver(sync);
+    if (book && handoff) handoff.observe(book, {attributes:true, attributeFilter:["data-chapter-phase"]});
     if (!watch || !permitted()) setMode("static");
     video.addEventListener("playing", playing);
     video.addEventListener("pause", paused);
@@ -148,7 +154,7 @@ export function useViewportFilm(clip: string, base = chapterBase, compact = fals
     return () => {
       disposed = true;
       toggle.current = () => {};
-      watch?.disconnect(); ahead?.disconnect(); clearTransfer();
+      watch?.disconnect(); ahead?.disconnect(); handoff?.disconnect(); clearTransfer();
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("folio-overlay",sync);
       motion.removeEventListener("change", sync);

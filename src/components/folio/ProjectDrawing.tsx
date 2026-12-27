@@ -46,7 +46,7 @@ function Hub({step,english}:Omit<Props,"id">) {
       <circle cx="348" cy="221" r="189" pathLength={144} strokeDasharray="80 64" strokeWidth="5" stroke="var(--accent)" fill="none" transform="rotate(-90 348 221)"/>
     </g>
     <g className={styles.hub} style={{transform:step?"translate(8px,-4px) scale(1.04)":"translate(-7px,0) scale(.98)"}}>
-      <image href="/portfolio/folio/hub-motion/hub-052.webp" width="540" height="432" x="78" y="4" preserveAspectRatio="xMidYMid meet"/>
+      <image href="/portfolio/folio/hub-motion/hub-052.webp?v=17" width="540" height="432" x="78" y="4" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g fill="none" stroke="currentColor"><path d="M47 123H156L267 206M463 264L556 341H696" className={styles.trace}/>
       <circle cx="267" cy="206" r="4" fill="var(--accent)"/><circle cx="463" cy="264" r="4" fill="var(--accent)"/></g>
@@ -115,7 +115,7 @@ function Machine({step,english}:Omit<Props,"id">) {
   </g>;
 }
 function Ledger({step,notice,english}:Omit<Props,"id">&{notice:boolean}) {
-  const rows=notice?["PO   /   096","Rev.   R3",english?"Check & issue":"复核并下发"]:["135","50","85"];
+  const rows=notice?["PO   /   096","Rev.   R3",english?"Check & issue":"复核并下发"]:["135","50","10"];
   return <>
     {series(notice?3:5).reverse().map(i=><g key={i} className={styles.sheet} style={{transform:"translate("+(130+i*41)+"px,"+(73-i*10)+"px) skewY(-4deg)"}}>
       <path d="M0 0H292L340 48V326H0Z" stroke="currentColor" strokeWidth="1.3" fill={i?"var(--field)":"#f9f3e8"}/>
@@ -170,9 +170,10 @@ function Reader({step,english}:Omit<Props,"id">) {
       {!i&&<>
         <text x="176" y="94" fill="#382823">{english?"Vocabulary":"生词本"}</text>
         <text x="431" y="94" textAnchor="end" fill="#382823">01</text>
-        <rect x="173" y="202" width="243" height="28" fill="var(--accent)" className={styles.underline}/>
-        <text x="173" y="217" fill="#312114" className={styles.serif} fontSize="55">review gate</text>
-        <text x="174" y="267" fill="#382823">{english?"a required check":"审核环节"}</text>
+        <rect x="173" y="189" width="99" height="22" fill="var(--accent)" className={styles.underline}/>
+        <text x="173" y="203" fill="#312114" className={styles.serif} fontSize="61">shift</text>
+        <text x="174" y="250" fill="#382823" fontSize="20">{english?"a period of work":"班次"}</text>
+        <text x="174" y="285" fill="#834432">{english?"“As my night shift ended…”":"“我下夜班的时候……”"}</text>
         <text x="176" y="363" fill="#382823">{["12 Jan   /   10:10","12 Jan   /   10:15","14 Jan   /   10:00"][step]}</text>
       </>}
     </g>)}

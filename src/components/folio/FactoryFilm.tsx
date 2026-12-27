@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { cameraTurn } from "./cameraTurn";
 import { AmbientReel } from "./AmbientReel";
 import { Entrance, entranceBase } from "./Entrance";
 import type { ReelPhase } from "./BufferedReel";
@@ -17,35 +18,43 @@ import styles from "./FactoryFilm.module.css";
 const media = "/portfolio/folio/factory-film-75/";
 const ambient = "/portfolio/folio/at-rest-75/";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const still = (index: number) => media + "stop-" + index + ".webp";
+const still = (index: number) => media + "stop-" + index + ".webp?v=17";
 const stations = [
   { id: "floor", en: "Factory floor", zh: "车间全景" },
   { id: "takt", en: "Line simulation", zh: "节拍仿真" },
   { id: "handover", en: "Production notice", zh: "生产通知单" },
   { id: "erp", en: "Factory ERP", zh: "工厂 ERP" },
-  { id: "studio", en: "Independent work", zh: "独立作品" },
+  { id: "studio", en: "Hub drawing", zh: "轮毂图纸" },
 ] as const;
 export function stationPoster(id?:string) {
   const index=stations.findIndex(station=>station.id===id);
   return index>0 ? still(index) : undefined;
 }
-const stationCopy = [
-  ["I manage customer bearing programs at a plant in the Philippines and build software for the shop floor.", "我在菲律宾的轴承厂跟进客户项目，也为现场同事开发软件。"],
-  ["I built a simulator to test cycle times and see where parts pile up or machines wait.", "我做了节拍仿真器，调整工序用时，就能看到哪一站积料、哪一台机床在等料。"],
-  ["My tool fills in the order number, quantity and due date on each production notice. A colleague checks it before release.", "我做的制单工具按排程填写订单号、数量和交期，发布前由负责人复核。"],
-  ["My ERP calculates material demand from the production plan, then checks stock and incoming deliveries for shortages.", "我做的 ERP 根据排产算用料需求，再核对库存和预计到货，列出缺料。"],
-  ["I built Fly View for bilingual technical reading and a pocket guide for studying manufacturing data offline.", "我做了飞阅，用来双语阅读技术资料，也做了离线学习制造数据的手机工具。"],
+// Each stop answers one part of the question that starts the visit.
+const headlines = [
+  ["“Can we ship on Friday?”", "“周五能发货吗？”"],
+  ["36 seconds at No. 2", "二号机，36 秒"],
+  ["The copy by the machine", "机床旁的那张单"],
+  ["48 seals short", "还差 48 件油封"],
+  ["Two packs by the 15th", "请先发两盒"],
 ] as const;
-// The four physical surfaces are measured on each 1920 × 1080 camera plate.
+const stationCopy = [
+  ["I’m Felix. I manage bearing projects at a plant in the Philippines, from the first trial run to shipment. When a customer asks me for a date, I start here.", "我叫左雅轩，在菲律宾的一家轴承厂跟项目，从试产一路跟到发货。客户催交期时，我总要先来车间看一眼。"],
+  ["Parts pile up at No. 2 while No. 3 waits for work. Would shaving four seconds off the first operation help? I built a simulator to find out without stopping the line.", "二号机前堆着料，三号机却在空等。要是一号机再快四秒，会有用吗？我写了个仿真器，不用停线就能先试一遍。"],
+  ["The assembly date changed. The paper copy still has the old date. I built a tool that fills in a new notice from the schedule, ready for the planner to check and sign.", "排程表里改了装配日期，现场夹着的纸可不会跟着变。我写了个工具，直接从排程表生成新单，计划员核对后就能拿去换。"],
+  ["In this sample order, we need 128 seals on April 16. We have 80. My ERP flags a shortage because the next 64 won’t arrive until the 18th.", "这笔模拟订单 4 月 16 日装配，需要 128 件油封。仓库有 80 件，路上还有 64 件。我的 ERP 提醒我，那批货 18 日才到，赶不上装配。"],
+  ["I’d check the drawing revision with the supplier and ask for two packs of 25 by the 15th. That covers the shortage. If the line can hold our slot, Friday is still possible.", "我先和供应商核对图纸版本，再问最晚 15 日能不能送到两盒。每盒 25 件，补齐之后还多两件。到货时间定下来，产线的档期也留得住，周五才有把握。"],
+] as const;
+// The four interactive surfaces are measured on each 1920 × 1080 camera plate.
 // The SVG uses the same cover crop as the footage, including in portrait.
 const surfaces = [
   "",
-  "653,347 1470,354 1454,867 661,786",
-  "1146,374 1547,366 1729,791 1221,804",
-  "522,311 1252,271 1238,662 546,757",
-  "590,353 1125,311 1117,600 607,671",
+  "886.2,217.5 1672.9,222 1636.4,783.6 887.5,680.1",
+  "1066.5,367.4 1517.6,332 1710.7,921.1 1167.8,972.8",
+  "743.8,232.7 1718,241.1 1684.7,816.7 751.2,738.1",
+  "797.6,306.3 1600.2,307.8 1723.5,763.8 758,761.6",
 ];
-const exhibits=["","takt-simulator","","erp","six-sigma-study"];
+const exhibits=["","takt-simulator","","erp",""];
 // Short registration marks follow the real perspective of each monitor.
 const corners=surfaces.map(points=>{
   if(!points)return "";
@@ -98,6 +107,7 @@ export function selectFilmStation(index: number) {
 type Props = {
   lang: "en" | "zh" | null;
   choose: (lang: "en" | "zh") => void;
+  prepare: (lang: "en" | "zh") => void;
 };
 function leg(from: number, destination: number): Move {
   const forward = destination > from;
@@ -144,7 +154,7 @@ function useCameraDrive(stage: RefObject<HTMLElement | null>, drive: RefObject<{
         drive.current.speed = Math.abs(smooth - target) < .004 ? target : smooth;
         // Avoid flooding a hardware decoder with tiny playback-rate changes.
         const rate = Math.round(drive.current.speed * 16) / 16;
-        if (video.playbackRate !== rate) video.playbackRate = rate;
+        if (!video.hasAttribute('data-coasting') && video.playbackRate !== rate) video.playbackRate = rate;
         if (marker && video.duration) marker.style.transform = "scaleX(" + video.currentTime / video.duration + ")";
       }
       previous = now;
@@ -155,7 +165,7 @@ function useCameraDrive(stage: RefObject<HTMLElement | null>, drive: RefObject<{
   }, [stage,drive,moving,file]);
 }
 
-export function FactoryFilm({ lang, choose }: Props) {
+export function FactoryFilm({ lang, choose, prepare }: Props) {
   const station = useSyncExternalStore(subscribeStation, readStation, () => 0);
   const canIntroduce = useSyncExternalStore(subscribeArrival,arrivalAllowed,() => true);
   const english = lang !== "zh";
@@ -167,6 +177,7 @@ export function FactoryFilm({ lang, choose }: Props) {
   const pausedMove = useRef(false);
   const [inView, setInView] = useState(false);
   const [ambientOn, setAmbientOn] = useState(true);
+  const [retiring,setRetiring]=useState(false);
   const [arrivalDone, setArrivalDone] = useState(false);
   const [playingFile, setPlayingFile] = useState("");
   const [inside, setInside] = useState(false);
@@ -182,6 +193,9 @@ export function FactoryFilm({ lang, choose }: Props) {
   useCameraDrive(stage, drive, showArrival || (!!motion && !paused), motion?.file);
 
   const run = useCallback((next: Move | null) => {
+    // Carry the live landing a few frames over the first camera samples.
+    // Otherwise the gripper and the desk light snap back to their rest pose.
+    if(next && !active.current)setRetiring(true);
     active.current = next;
     setPlayingFile("");
     setMotion(next);
@@ -193,6 +207,11 @@ export function FactoryFilm({ lang, choose }: Props) {
       setHeading(Math.sign(next.to - next.from));
     }
   }, [drive]);
+  useEffect(()=>{
+    if(!retiring)return;
+    const release=window.setTimeout(()=>setRetiring(false),155);
+    return ()=>window.clearTimeout(release);
+  },[retiring]);
   const stop = useCallback(() => {
     const current = active.current;
     if (!current) {
@@ -314,7 +333,7 @@ export function FactoryFilm({ lang, choose }: Props) {
     return () => { observer.disconnect(); preference.removeEventListener("change", update); };
   }, [stop]);
 
-  // The monitor at the final desk is where the next shot begins. Warm the
+  // The notebook at the final desk is where the next shot begins. Warm the
   // orbit there, without competing with the entrance movie on a cold visit.
   useEffect(()=>{
     if(last && lang && inView && !motion && !prefersStill)primeOrbit();
@@ -332,55 +351,29 @@ export function FactoryFilm({ lang, choose }: Props) {
     const live = stage.current?.querySelector<HTMLVideoElement>('[data-travel="active"] video');
     const mirror = stage.current?.querySelector<HTMLVideoElement>('[data-travel="standby"] video');
     if (!live || !mirror) return;
-    // Each reverse file uses exactly the forward frame sequence backwards.
-    // Keep the original frame visible until the other decoder is ready.
-    let held = false;
-    const exchange = () => {
-      if (active.current !== motion || pausedMove.current || mirror.seeking) return;
-      held = false;
+    return cameraTurn(live,mirror,()=>active.current===motion && !pausedMove.current,
+      ()=>active.current?.file===motion.file && !pausedMove.current,rate=>{
+      drive.current.speed=rate;
       run(leg(motion.to, motion.destination));
       selectFilmStation(motion.to);
-    };
-    const align = () => {
-      if (active.current !== motion || pausedMove.current || live.ended || mirror.error) return;
-      live.pause();
-      held = true;
-      const opposite = Math.max(0,mirror.duration - 1 / 75 - live.currentTime);
-      if (Math.abs(mirror.currentTime - opposite) < 1 / 75) exchange();
-      else { mirror.addEventListener("seeked",exchange,{once:true}); mirror.currentTime = opposite; }
-    };
-    function resume() {
-      if (!held) return;
-      held = false;
-      if (active.current?.file === motion?.file && !pausedMove.current && !document.hidden)
-        void live?.play().catch(() => {});
-    }
-    mirror.addEventListener("error", resume);
-    if (mirror.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) align();
-    else mirror.addEventListener("loadeddata",align,{once:true});
-    return () => {
-      mirror.removeEventListener("error",resume);
-      mirror.removeEventListener("loadeddata",align);
-      mirror.removeEventListener("seeked",exchange);
-      resume();
-    };
+    });
   }, [motion,paused,run]);
 
   const current = stations[station];
-  const projectUrl = ["#erp", "#work", "/cinematic-lab/folio/notice?lang=" + (lang ?? "en") + "&station=handover", "#erp", "#practice"][station];
+  const projectUrl = ["#programs", "#simulation", "/cinematic-lab/folio/notice?lang=" + (lang ?? "en") + "&station=handover", "#erp", "#programs"][station];
   const screen=exhibits[station];
   const projectLabel = [
     ["View projects", "看项目"], ["Explore the simulator", "查看节拍仿真"], ["Open the notice workbench", "打开制单工作台"],
-    ["Explore the factory ERP", "查看工厂 ERP"], ["Explore independent work", "查看独立作品"],
+    ["Explore the factory ERP", "查看工厂 ERP"], ["See the hub projects", "看轮毂项目"],
   ][station][english ? 0 : 1];
-  const ambience = station === 0 ? "intro-0" : station === 1 ? "move-0" : null;
+  const ambience = station === 0 ? "intro-0" : "move-" + (station - 1);
   const approach = allowArrival && !inside;
   function enter(language: "en" | "zh") {
     const start = arrivalAllowed() && first && !arrivalDone;
     arriving.current = start;
     choose(language);
   }
-  const atRest = !allowArrival && !motion && !!ambience;
+  const atRest = !allowArrival && (!motion || retiring);
   const toggleMotion = () => {
     if (motion) { pausedMove.current = !paused; setPaused(!paused); return; }
     arriving.current = false;
@@ -392,20 +385,20 @@ export function FactoryFilm({ lang, choose }: Props) {
   return (
     <section id="factory" ref={stage} className={styles.stage} data-stop={station} data-moving={!!motion}
       data-passage={lang && approach || undefined} data-welcome={!lang} aria-label={!lang?"Felix Z":english ? "Inside the bearing plant" : "轮毂轴承车间"}>
-      <div className={styles.frame}>
+      <div className={styles.frame} data-gate-optics="">
         {lang && stations.map((s, i) => (i===station || (motion ? i===motion.to : i===station+heading && !allowArrival)) &&
           /* eslint-disable-next-line @next/next/no-img-element */
           <img key={s.id} className={i === station ? styles.visible : undefined} src={still(i)}
             width="1920" height="1080" alt="" draggable={false} loading={inView?"eager":"lazy"} fetchPriority={i === station ? "high" : "low"} />)}
         {(showArrival || warming) && <div className={styles.playback} style={warming?{visibility:"hidden"}:undefined} data-arrival="" onTimeUpdateCapture={e=>{
-          if (approach && e.target instanceof HTMLVideoElement && e.target.currentTime >= 1.91) setInside(true);
+          if (approach && e.target instanceof HTMLVideoElement && Number.isFinite(e.target.duration) && e.target.duration-e.target.currentTime < .2) setInside(true);
         }}>
-          <FlightReel src={movieURL(entranceBase,"intro-0")} poster={entranceBase+"cover.webp"}
+          <FlightReel src={movieURL(entranceBase,"intro-0")} poster={entranceBase+"cover.webp?v=17"}
             standby={!lang} english={english} onPhase={arrivalPhase}/>
         </div>}
-        {lang && atRest && <AmbientReel src={ambient + ambience + ".mp4"} active={ambientOn && inView && !prefersStill} />}
         {[motion,standby].map((move,i) => move && <CameraReel key={move.file} move={move}
           standby={i===1} english={english} paused={paused} onPhase={phaseChanged} />)}
+        {lang && atRest && <AmbientReel src={ambient + ambience + ".mp4"} active={ambientOn && inView && !prefersStill} />}
         {lang && station > 0 && !motion && <svg className={styles.hotspots} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
           <a href={screen?projectPath(screen,lang):projectUrl} data-surface="" data-project-room={screen||undefined}
             aria-haspopup={screen?"dialog":undefined}
@@ -415,11 +408,12 @@ export function FactoryFilm({ lang, choose }: Props) {
           </a>
         </svg>}
       </div>
-      {!lang ? <Entrance onChoose={enter}/> : <>
+      {!lang ? <Entrance onChoose={enter} prepare={prepare}/> : <>
       <div className={styles.shade} aria-hidden="true" />
       <div className={styles.copy} inert={!!motion}>
-        {first ? <h1 className={styles.name} translate="no" lang={english ? "en" : "zh-CN"}>{folioName[lang ?? "en"]}</h1> :
-          <h2 className={styles.chapter}>{english ? current.en : current.zh}</h2>}
+        {first ? <h1 className={styles.name} lang={english ? "en" : "zh-CN"}>
+          <span className={styles.sr} translate="no">{folioName[lang]} </span>{headlines[0][english?0:1]}</h1> :
+          <h2 className={styles.chapter}>{headlines[station][english?0:1]}</h2>}
         <p>{stationCopy[station][english ? 0 : 1]}</p>
         <div className={styles.actions}>
           {first ? <a href="#contact" className={styles.secondary}>{workStatus[lang]} <ArrowDownRight size={16}/></a>
@@ -431,10 +425,10 @@ export function FactoryFilm({ lang, choose }: Props) {
           <div className={styles.hint} aria-live="polite">
             {motion ? (english ? stations[motion.to].en : stations[motion.to].zh)
               : last ? (english ? "Scroll down for projects" : "继续下滑看项目")
-              : <><span className={styles.mouseHint}>{english ? "Scroll to explore" : "下滑逛车间"}</span>
-                <span className={styles.touchHint}>{english ? "Swipe up to explore" : "上滑逛车间"}</span></>}
+              : <><span className={styles.mouseHint}>{english ? "Scroll to follow the order" : "下滑跟进这笔订单"}</span>
+                <span className={styles.touchHint}>{english ? "Swipe up to follow the order" : "上滑跟进这笔订单"}</span></>}
           </div>
-          {!prefersStill && (motion || ambience) && <div className={styles.filmActions}>
+          {!prefersStill && <div className={styles.filmActions}>
             <button type="button" className={styles.ambientButton} onClick={toggleMotion}
               aria-label={(motion ? paused : !ambientOn) ? (english ? "Resume motion" : "继续动态效果") : (english ? "Pause motion" : "暂停动态效果")}>
               {(motion ? paused : !ambientOn) ? <Play size={14}/> : <Pause size={14}/>}
@@ -446,7 +440,7 @@ export function FactoryFilm({ lang, choose }: Props) {
             {stations.map((s, i) => <button key={s.id} type="button" aria-current={station === i ? "step" : undefined}
               onClick={() => go(i)}><span className={styles.rule}>
                 {motion?.to === i && <span aria-hidden="true" data-travel-progress=""
-                  style={{display:"block",height:3,background:"#f6ceaa",transform:"scaleX(0)",transformOrigin:motion.from<i?"left":"right"}}/>}
+                  style={{display:"block",height:3,background:"#ff7752",transform:"scaleX(0)",transformOrigin:motion.from<i?"left":"right"}}/>}
               </span><span>{english ? s.en : s.zh}</span></button>)}
           </nav>
           <div className={styles.controls}>

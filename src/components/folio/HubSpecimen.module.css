@@ -11,7 +11,7 @@
 .view::before {content:"";position:absolute;left:5%;width:90%;height:1px;background:repeating-linear-gradient(90deg,#f69565 0 7px,transparent 7px 12px);top:49.7%;transform:rotate(6deg) scaleX(var(--split));opacity:calc(var(--split)*.53);z-index:-1;}
 .view::after {content:"";position:absolute;bottom:0;left:10%;width:80%;height:11%;background:radial-gradient(ellipse,#040301b8,transparent 70%);z-index:-1;transform:scaleX(calc(.55 + var(--split)*.6));}
 .view [data-hub-plate] {position:relative;contain:strict;width:100%;aspect-ratio:5/4;max-height:54svh;object-fit:contain;display:block;touch-action:pan-y pinch-zoom;cursor:ew-resize;}
-.figure[data-near-art]:not([data-frame]) [data-hub-plate] {background:url("/portfolio/folio/hub-motion/hub-000.webp") no-repeat center / contain;}
+.figure[data-near-art]:not([data-frame]) [data-hub-plate] {background:url("/portfolio/folio/hub-motion/hub-000.webp?v=17") no-repeat center / contain;}
 .dial {padding-bottom:calc(var(--pad) - 9px);gap:clamp(13px,1.5vw,25px);}
 .dial button {background:none;border:0;cursor:pointer;color:inherit;min-height:44px;font-size:14px;padding:0;transition:color .2s,transform .3s;}
 .dial button:hover,.dial button:focus-visible {color:var(--orange);}
@@ -26,3 +26,17 @@
 .dial input::-webkit-slider-thumb {appearance:none;width:15px;height:15px;background:var(--orange);border-radius:50%;box-shadow:0 0 0 5px #ff8b5425;}
 .dial input::-moz-range-thumb {width:15px;height:15px;background:var(--orange);border-radius:50%;border:0;}
 @media (max-width:380px){.figure figcaption span {font-size:10px;}.dial button {font-size:12px;}}
+
+.figure {--orange:#fc986c;--pad:8px;background:none;border-radius:0;overflow:visible;}
+.figure figcaption {font-size:clamp(15px,1.31vw,23px);font-weight:530;justify-content:center;color:#eff0ec;letter-spacing:-.012em;}
+.figure .view::before {display:none;}
+.figure .view::after {height:8%;bottom:-3%;}
+.figure .view [data-hub-plate] {max-height:57svh;transform:scale(1.38);}
+.figure .dial{z-index:2;}
+.figure figcaption{z-index:1;}
+.figure .dial {padding-block:16px 0;}
+.dial button{font-size:clamp(14px,1.04vw,19px);}
+@media(max-width:760px){
+ .figure .view [data-hub-plate]{max-height:31svh;transform:scale(1.265);}
+ .figure .dial{padding-block:6px 0;}
+}

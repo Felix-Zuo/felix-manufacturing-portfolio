@@ -2,7 +2,7 @@
 
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import type {ReelPhase} from "./BufferedReel";
-import {conserveData, lighterNextTime, playbackSource} from "./clipBuffer";
+import {lighterNextTime, playbackSource} from "./clipBuffer";
 import styles from "./FlightReel.module.css";
 
 type Props = {
@@ -13,16 +13,6 @@ type Props = {
   paused?: boolean;
   onPhase: (phase: ReelPhase) => void;
 };
-
-function limitedDelivery() {
-  // Measure only bytes transferred by this page. Ignore cache hits, tiny
-  // requests and server processing time. Never change a reel mid-shot.
-  const samples=(performance.getEntriesByType("resource") as PerformanceResourceTiming[])
-    .filter(r=>r.name.startsWith(location.origin+"/") && r.transferSize>96000 &&
-        r.responseEnd-r.responseStart>=3 && !r.name.endsWith(".mp4"))
-    .slice(-6).map(r=>r.transferSize*.008/(r.responseEnd-r.responseStart)).sort((a,b)=>a-b);
-  return samples.length>1 && samples[Math.floor(samples.length/2)]<21;
-}
 
 // The factory clips are fast-start H.264. A native video can decode byte ranges,
 // keep its first frame primed and retain the same decoder across a camera join.
@@ -55,9 +45,7 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
     let closed=false;
     void playbackSource(source).then(file=>{
       if(closed)return;
-      const net=(navigator as Navigator & {connection?:{downlink?:number;effectiveType?:string}}).connection;
-      const narrow=conserveData() || (net?.downlink??100)<7 || /(^|-)2g|3g/.test(net?.effectiveType??"") || limitedDelivery();
-      video.src=narrow && !file.includes("/mobile/") ? file.replace(/\/([^/]+\.mp4)$/,"/mobile/$1") : file;
+      video.src=file+"?v=17";
       setSelected(true);
     });
     return ()=>{
@@ -133,7 +121,7 @@ export function FlightReel({src,poster,english,standby=false,paused=false,onPhas
         if(disposed || completed.current || started.current)return;
         const url=video.getAttribute("src");
         if(!url){finish("error");return;}
-        const light=url.includes("/mobile/")?url:url.replace(/\/([^/]+\.mp4)$/,"/mobile/$1");
+        const light=url.includes("/mobile/")?url:url.replace(/\/([^/]+\.mp4(?:\?[^/]*)?)$/,"/mobile/$1");
         video.src=light;
         video.load();
         sync();

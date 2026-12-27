@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { Monogram } from "./Monogram";
 import { ArrowUp, ArrowUpRight, Pause, Play } from "lucide-react";
 import { profileV2 } from "@/data/portfolio-v2";
 import type { Locale } from "./guidedShots";
@@ -12,6 +14,7 @@ const recording="/portfolio/folio/after-hours/side-a.mp3";
 function Player({lang}:{lang:Locale}){
   const en=lang==="en";
   const audio=useRef<HTMLAudioElement>(null);
+  const label=useRef<HTMLDivElement>(null);
   const [playing,setPlaying]=useState(false);
   const [error,setError]=useState(false);
   const [progress,setProgress]=useState(0);
@@ -32,6 +35,11 @@ function Player({lang}:{lang:Locale}){
       player.pause();
     };
   },[]);
+  useEffect(()=>{
+    // Changing animation-duration would also change the print's angle
+    // mid-turn. Only accelerate the current revolution.
+    for(const spin of label.current?.getAnimations()??[])spin.updatePlaybackRate(playing?10:1);
+  },[playing]);
   async function toggle(){
     const player=audio.current!;
     if(!player.paused){player.pause();return;}
@@ -40,19 +48,18 @@ function Player({lang}:{lang:Locale}){
     try {await player.play();} catch (error) {if(!document.hidden && !(error instanceof DOMException && error.name==="AbortError"))setError(true);}
   }
 
+  const plinth=<Image className={s.plinth} src="/portfolio/folio/press/turntable.webp" alt="" unoptimized width={1680} height={1456}/>;
   return <div className={s.deck} data-playing={playing} data-turntable="">
+    <div className={s.base} aria-hidden>{plinth}</div>
     <div className={s.wheel} data-vinyl="" aria-hidden="true">
-      <div className={s.alloy}/>
-      <div className={s.vinyl}/>
-      <div className={s.halo}/>
-      <div className={s.label}>
-        <span className={s.signature} />
+      {plinth}
+      <div ref={label} className={s.label}>
+        <Monogram className={s.signature}/>
         <small>{en?"SIDE A":"A 面"}</small>
       </div>
-      <div className={s.axle}/>
     </div>
-    <div className={s.tonearm} aria-hidden="true">
-      <div className={s.weight}/><div className={s.arm}/><div className={s.head}/><div className={s.base}/>
+    <div className={s.tonearm} aria-hidden="true" style={{rotate:playing?(-progress*15.1)+"deg":undefined}}>
+      <Image src="/portfolio/folio/press/arm.webp" alt="" width={1680} height={1456} unoptimized/>
     </div>
     <button type="button" className={s.play} onClick={toggle} aria-pressed={playing}>
       <svg viewBox="0 0 40 40" fill="none" width="42" height="42" aria-hidden>
@@ -88,8 +95,8 @@ export function AfterHours({lang}:{lang:Locale}){
           <a href={profileV2.github} target="_blank" rel="noreferrer">GitHub<ArrowUpRight size={19}/></a>
         </div>
         <p className={s.personal}>
-          {en?"I like a clear desk, a good record and a few pages in another language. Some nights I end up tweaking my reading app."
-            :"我喜欢把桌面收拾干净，放点音乐，读几页外文书。有时读着读着，就去改阅读器了。"}
+          {en?"I like a clear desk, a record playing and a book in another language. Sometimes I look up a word, spot something I could fix in Fly View and spend the evening coding. By bedtime I’m still on the same page."
+            :"我喜欢把桌子收拾干净，放张唱片，读几页外文书。有时查个词，顺手给飞阅改个小功能。一抬头，该睡了，书还停在那一页。"}
         </p>
       </div>
     </div>

@@ -27,10 +27,6 @@
 .productPage {background:#fffdf8;}
 .globalPage {background:#f6f2ea;}
 .planPage {background:linear-gradient(128deg,#2c2723,#1b1917 78%);--programs-ink:#fff9eb;--programs-muted:#dbd2c5;--programs-accent:#ffa46f;--programs-rule:#726759;color:var(--programs-ink);}
-.network {width:100%;display:block;max-height:19svh;margin-bottom:4vh;fill:#ef915c;color:#ecc9aa;}
-.network>path {stroke:#f99c5e;stroke-width:1.5;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--chapter-progress,1));}
-.network > rect:not(:nth-child(2)) {transform-box:fill-box;transform-origin:0 50%;transform:scaleX(var(--chapter-progress,1));}
-.globalPage [data-motion-stage="market-atlas"] {margin-top:clamp(14px,3svh,48px);padding-top:clamp(15px,2.5svh,36px);row-gap:clamp(12px,2svh,26px);}
 @media(min-width:960px){
   .globalPage .earlier {width:100%;max-width:min(1360px,142svh);margin-inline:auto;}
   .globalPage .priorList .cardFace {padding-block:12px;}
@@ -155,8 +151,6 @@
 .approach h3 { margin-bottom: 21px; font-size: clamp(32px, 3.9vw, 61px); line-height: 1.09; letter-spacing: -.052em; }
 .approach p { max-width: 60ch; font-size: 16px; }
 .approach p + p { margin-top: 12px; }
-.methods .network {margin-bottom:10px;}
-.captions {display:flex;justify-content:space-between;font-size:clamp(12px,1.03vw,16px);color:#eaa678;}
 .playbook {padding:0;margin:clamp(21px,4svh,47px) 0 0;}
 .playbook div {position:relative;display:grid;gap:4px;--step:clamp(0,calc((var(--chapter-progress,1) - .1)*2.2),1);
   padding-block:clamp(12px,2.3svh,24px);opacity:calc(.42 + var(--step)*.58);transform:translate3d(0,calc((1 - var(--step))*14px),0);}
@@ -170,7 +164,7 @@
 @media (min-width:901px) and (max-height:780px){
   .registry .cardFace {padding-block:clamp(12px,2.5svh,20px);}
   .registry .cardName {font-size:clamp(24px,4.55svh,36px);}
-  .methods .network {max-height:15svh;}
+
   .playbook div {padding-block:12px;}
 }
 .section:lang(zh-CN) :is(.header h2, .approach h3, .cardName) { letter-spacing: -.035em; }
@@ -269,7 +263,6 @@
   :global([data-chapters-guided]) .globalPage {padding-block:clamp(22px,3svh,44px);}
   :global([data-chapters-guided]) .globalPage .earlier {max-width:min(1390px,137svh);}
   :global([data-chapters-guided]) .globalPage .priorList .cardFace {padding-block:8px;}
-  :global([data-chapters-guided]) .globalPage [data-motion-stage="market-atlas"] {margin-top:2svh;padding-top:2svh;}
 }
 
 @media (min-width:960px) and (max-height:840px) {
@@ -278,4 +271,129 @@
   :global([data-chapters-guided]) .globalPage .priorList {margin-top:1.2svh;column-gap:2vw;}
   :global([data-chapters-guided]) .globalPage .priorList .cardName {font-size:clamp(20px,3svh,26px);}
   :global([data-chapters-guided]) .globalPage .priorList .cardFace {gap:10px;padding-inline:5px;}
+}
+
+
+.section{--programs-rule:#bfc2c3;}
+.section .front{background:#e4e6e5;isolation:isolate;position:relative;}
+.front::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 90% at 10% 3%,#ffffff8c,transparent 75%);pointer-events:none;}
+.front .header{grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);gap:2vw;position:relative;}
+.front .header h2,.section:lang(zh-CN) .front .header h2{
+  font:690 clamp(62px,min(7.4vw,11.4svh),165px)/.928 var(--display);
+  font-variation-settings:"wdth" 86;letter-spacing:-.068em;
+}
+.section:lang(zh-CN) .front .header h2 {font-size:clamp(65px,min(7.64vw,12.8svh),159px);line-height:1.055;letter-spacing:-.061em;}
+.front .header p{font-size:clamp(15px,min(1.35vw,2.3svh),23px);max-width:39ch;line-height:1.55;color:#343a3c;}
+.front .header p:lang(zh){max-width:25em;font-size:clamp(15px,min(1.23vw,2.18svh),22px);line-height:1.78;}
+.front .orbit img{position:relative;z-index:1;max-height:min(59svh,830px);}
+.measureLines{width:102%;height:140%;position:absolute;pointer-events:none;left:8%;top:-22%;transform-origin:center;}
+.measureLines::before {content:"";position:absolute;inset:0;
+  background:url("/portfolio/folio/press/flange.webp") center/contain no-repeat;opacity:.145;}
+.front .orbit::after{bottom:-5%;height:9%;left:17%;right:17%;background:radial-gradient(ellipse,#1c28323d,transparent 67%);}
+.section .productPage {
+  --programs-rule:#50565a;--programs-accent:#ff916f;--programs-muted:#c5cbd1;--programs-ink:#f2f3ef;
+  background:radial-gradient(ellipse 52% 90% at 76% 53%,#34393f,transparent),#111315;color:#f9f9f6;
+  overflow:clip;
+}
+.productPage .current{grid-template-columns:1fr 1.2fr;column-gap:4.5vw;}
+.productPage .registry{margin-top:clamp(26px,4.8svh,66px);}
+.productPage .subheading{font:620 clamp(33px,min(3.84vw,7svh),83px)/1.1 var(--display);letter-spacing:-.054em;}
+.productPage .registry .cardName,.productPage .registry .cardName:lang(en){font:520 clamp(22px,min(2.15vw,3.6svh),42px)/1.12 var(--display);letter-spacing:-.038em;}
+.productPage .registry .cardSubtitle {color:#c3c6c8;font-size:clamp(14px,min(1.05vw,1.94svh),20px);}
+.productPage .registry .cardFace {padding:clamp(15px,3svh,41px) 0;gap:17px;}
+.productPage .registry .cardFace::before{background:linear-gradient(100deg,#393a3c9c,#3032356b);}
+.productPage .registry .cardFace::after{border-color:#968175;}
+.productPage .registry .cardFace:hover .openIcon{color:#161719;}
+.section .globalPage {
+  --programs-ink:#27201a;--programs-muted:#574c40;--programs-rule:#7259466e;
+  background:linear-gradient(132deg,#ece4d9 5%,#e2d8cb 52%,#d9c7b0 95%);
+  color:var(--programs-ink);overflow:clip;
+}
+.previous{margin-top:clamp(18px,3.2svh,45px);position:relative;}
+.previous p{margin:.44em 0 0;color:#514536;font-size:clamp(14px,min(1.1vw,1.9svh),19px);line-height:1.55;}
+.previous .priorList{margin-top:1.37svh;}
+@media (min-width:960px) and (max-height:682px) {
+ :global([data-chapters-guided]) .section .globalPage .earlier{max-width:min(1410px,186svh);}
+ .globalPage .previous {margin-top:1.7svh;}
+ .globalPage .previous p {line-height:1.38;}
+ .productPage .registry {margin-top:3.1svh;}
+ .productPage .registry .cardFace {padding-block:2.25svh;gap:11px;}
+ .productPage .subheading {font-size:clamp(31px,6.28svh,42px);}
+}
+@media (min-width:960px){
+ :global([data-chapters-guided]) .globalPage .earlier{max-width:min(1580px,158svh);}
+ .section .globalPage .cardSubtitle{color:var(--programs-muted);font-size:clamp(14px,1.01vw,18px);}
+ .section .globalPage .priorList .cardName{font-size:clamp(20px,min(1.726vw,2.85svh),32px);font-weight:545;}
+ .section .globalPage .priorList .cardFace{padding-block:1.09svh;}
+ .section .globalPage .earlier .previous .subheading{font-size:clamp(16px,min(1.36vw,2.2svh),24px);}
+}
+@media (max-width:760px) {
+ .previous{margin-top:39px;}
+ .previous .priorList .cardFace{padding:15px 0;}
+ .previous .priorList .cardName{font-size:19px;}
+ .previous p{margin-top:9px;line-height:1.7;}
+}
+@media (min-width:960px) and (max-height:576px) {
+  .section .globalPage .earlier .previous .priorList .cardFace {padding-block:.72svh;}
+  .globalPage .previous .priorList {margin-top:.72svh;}
+  .globalPage .previous .cardSubtitle {line-height:1.25;}
+  .globalPage .previous {margin-top:1.15svh;}
+  .productPage .registry .cardFace {padding-block:1.86svh;}
+}
+.globalPage .earlier .subheading {font:580 clamp(20px,1.65vw,34px)/1.2 var(--display);letter-spacing:-.035em;}
+.globalPage .cardName{font-family:var(--display);}
+.section .planPage {background:#302637;--programs-muted:#ebe7ec;--programs-ink:#f8f5f0;--programs-accent:#f9c56a;--programs-rule:#948592;}
+.section .approach h3,.section .approach h3:lang(en){
+  font:610 clamp(47px,min(6.36vw,10svh),122px)/1.02 var(--display);font-variation-settings:"wdth" 88;
+  letter-spacing:-.061em;margin:0 0 4.2svh;max-width:11.7ch;
+}
+.section .approach h3:lang(zh){font-size:clamp(43px,min(5.11vw,9.3svh),106px);line-height:1.18;max-width:100%;}
+.approach p{max-width:44ch;font-size:clamp(16px,min(1.28vw,2.32svh),23px);line-height:1.62;}
+.approach p:lang(zh){max-width:26em;line-height:1.8;font-size:clamp(15px,min(1.22vw,2.28svh),23px);}
+.planDate {display:flex;align-items:center;gap:15px;font-size:clamp(14px,1.1vw,20px);font-weight:440;margin-bottom:clamp(20px,4.3svh,56px);color:#e7d9e2;}
+.planDate b {font-weight:580;color:#ffd38a;border-right:1px solid var(--programs-rule);padding-right:15px;}
+.planPage .management {grid-template-columns:minmax(0,.89fr) minmax(0,1.11fr);gap:min(6vw,114px);}
+.methods .playbook {margin-top:3.1svh;}
+.methods .playbook div {grid-template-columns:minmax(5.1em,24%) 1fr;gap:10px;padding-block:clamp(12px,2.2svh,36px);align-items:baseline;}
+.methods .playbook dt {font-size:clamp(16px,1.29vw,23px);}
+@media(min-width:761px) and (max-height:710px){
+ .methods .playbook {margin-top:1.8svh;}
+ .methods .playbook div {padding-block:1.35svh;}
+ .methods .playbook dd {line-height:1.35;}
+ .planDate{margin-bottom:2.6svh;}
+}
+@media(max-width:760px){
+ .planPage .management {grid-template-columns:100%;}
+ .methods .playbook div{grid-template-columns:26% 1fr;}
+}
+.methods .playbook dt{font-family:var(--display);}
+@media(prefers-reduced-motion:no-preference) {
+  .header:global([data-breath]) .measureLines{animation:turnPlan 90s linear infinite;}
+  @keyframes turnPlan {to{rotate:1turn}}
+  .header:global([data-breath]) .orbit img{animation:levitate 9s ease-in-out infinite;}
+  .front:global([data-camera-plane]) .header:global([data-breath]) :is(.measureLines,.orbit img){animation-play-state:paused;}
+  @keyframes levitate {50%{translate:0 -2%;rotate:-1.4deg}}
+  .current .registry li {--enter:clamp(0,1.58*var(--chapter-progress,1),1);opacity:calc(.48 + .52*var(--enter));transform:translateY(calc(21px - 21px*var(--enter)));}
+  .current .registry li:nth-child(2){--enter:clamp(0,1.58*var(--chapter-progress,1) - .22,1);}
+  .current .registry li:nth-child(3){--enter:clamp(0,1.58*var(--chapter-progress,1) - .49,1);}
+}
+@media(max-width:940px) {
+ .front .header h2,.section:lang(zh-CN) .front .header h2{font-size:7.4vw;}
+ .productPage .current{gap:34px;}
+ .productPage .registry .cardFace{gap:9px;}
+ .section .approach h3,.section .approach h3:lang(en),.section .approach h3:lang(zh){margin-bottom:24px;}
+}
+@media(max-width:760px) {
+ .front .header,.productPage .current{grid-template-columns:100%;gap:3svh;}
+ .front .header h2,.section:lang(zh-CN) .front .header h2{font-size:clamp(42px,11.6vw,76px);line-height:1.04;}
+ .section:lang(zh-CN) .front .header h2 br {display:none}
+ .front .header p,.front .header p:lang(zh){font-size:15px;max-width:40ch;}
+ .front .orbit img{max-height:32svh;}
+ .front{row-gap:3.5svh;}
+ .front .measureLines{left:0;height:112%;top:-4%;}
+ .productPage .registry{margin-top:17px;}
+ .productPage .registry .cardFace{padding:13px 0;}
+ .productPage .registry .cardName{font-size:21px;}
+ .productPage .subheading{font-size:30px;}
+ .section .approach h3,.section .approach h3:lang(en),.section .approach h3:lang(zh){font-size:clamp(40px,9vw,60px);}
 }

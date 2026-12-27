@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react";
+import { Monogram } from "./Monogram";
 import type {Locale} from "./guidedShots";
 import {catalog,findEntry,projectPath} from "./projectCatalog";
 import styles from "./FieldNotes.module.css";
@@ -39,7 +40,7 @@ export const stories=[
   {
     project:"excel-dashboard",title:t("Five spreadsheets, one delivery question","五张报表，同一笔交付"),
     image:"/portfolio/folio/evidence/operations-sample.webp",
-    caption:t("In the 14-row example, demand is 135 units and 50 have shipped. The other 85 still need delivery dates checked.","这 14 条样例记录里，需求为 135 件，已交付 50 件，剩余 85 件需要对照交期继续跟进。"),
+    caption:t("Three orders add up to 135 units. Of the 50 on the fulfillment sheet, 40 are marked as booked and 10 as complete.","样例里的三张订单共要 135 件。交付表里记了 50 件，40 件标为预订，10 件标为完成。"),
     intro:t("A shipment was due, but procurement, production and dispatch each had a different snapshot. By the time we had reconciled the files, there was less time to act.",
       "一笔订单快到交期，采购、生产和发货各有一份进度。大家把文件对齐，留给现场处理问题的时间也少了。"),
     process:[
@@ -63,7 +64,7 @@ export function FieldNotes({lang,story}:{lang:Locale;story?:Story}){
   const next=stories[(index+1)%stories.length];
   return <main className={styles.notes} lang={en?"en":"zh-CN"}>
     <header>
-      <a href={"/?lang="+lang+"#work"}><ArrowLeft size={17}/>{en?"Felix Z":"左雅轩"}</a>
+      <a href={"/?lang="+lang+"#work"}><Monogram/>{en?"Felix Z":"左雅轩"}</a>
       <nav>
         <a href={story?link():"/projects?lang="+lang}>{story?(en?"All cases":"全部案例"):(en?"Projects":"作品集")}</a>
         <a href={link(story,en?"zh":"en")}>{en?"中文":"EN"}</a>
